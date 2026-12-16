@@ -91,6 +91,27 @@ for path in sorted(DAYS.glob('*.json')):
  day=json.loads(path.read_text()); date=day['date'];
  S=spotmap.get(date)
  if S is None: day['calibration']={'status':'SKIPPED_NO_UNDERLYING'}; path.write_text(json.dumps(day,separators=(',',':'),allow_nan=False)); continue
+ # Resume-safe: retain snapshots already rebuilt by this exact v0.7.1 screen.
+ # Recount raw/exclusion totals from preserved market observations, then reuse their fits.
+ already_screened = day.get('calibration', {}).get('calibration_screen') == {'min_dte': MIN_DTE, 'iv_decimal_min': IV_MIN, 'iv_decimal_max': IV_MAX, 'max_spread_pct_mid': MAX_SPREAD, 'exclude_review_flag': True}
+ if already_screened:
+  for exp in day.get('expirations', []):
+   eligible_by_strike = set()
+   for side in ['C', 'P']:
+    for point in exp.get('smile', {}).get(side, []):
+     filter_totals['raw_points'] += 1
+     iv0 = point.get('iv_pct'); spread0 = point.get('spread_pct_mid', 999)
+     if point.get('review_flag', False): filter_totals['excluded_review_flag'] += 1
+     elif iv0 is None or not math.isfinite(float(iv0)) or not (IV_MIN*100 <= float(iv0) <= IV_MAX*100): filter_totals['excluded_iv_bounds'] += 1
+     elif not math.isfinite(float(spread0)) or float(spread0) > MAX_SPREAD: filter_totals['excluded_spread'] += 1
+     elif int(exp.get('dte', 0)) < MIN_DTE: filter_totals['excluded_dte_lt_7'] += 1
+     else: eligible_by_strike.add(float(point['strike']))
+   filter_totals['eligible_points'] += len(eligible_by_strike)
+   fit0 = exp.get('svi', {})
+   all_svi.append({'date':date,'expiration':exp['expiration'],'dte':exp['dte'],'status':fit0.get('status'),'n_points':fit0.get('n_points',0),'rmse_iv_pp':fit0.get('rmse_iv_pp'),'mae_iv_pp':fit0.get('mae_iv_pp'),'min_butterfly_g_grid':fit0.get('min_butterfly_g_grid'),'arbitrage_grid_status':fit0.get('arbitrage_grid_status'),'reason':fit0.get('reason')})
+  ss0 = day.get('ssvi', {})
+  all_ssvi.append({'date':date,'status':ss0.get('status'),'usable_expiries':ss0.get('usable_expiries'),'rmse_iv_pp':ss0.get('rmse_iv_pp'),'calendar_monotone_grid':ss0.get('calendar_monotone_grid'),'ssvi_butterfly_sufficient_conditions_grid':ss0.get('ssvi_butterfly_sufficient_conditions_grid')})
+  continue
  sslices=[]
  for exp in day.get('expirations',[]):
   expiry=exp['expiration']; dte=int(exp['dte']); T=dte/YEAR; F=S*math.exp((RATE-DIV)*T); bystrike={}; arr=[]

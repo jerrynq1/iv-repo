@@ -8,3 +8,12 @@
 - Added daily JSON shards, manifest, reports and GitHub Pages Module 3 page.
 - Added six unit tests for candidate screening, zero OI/Volume retention, IV scaling and model formulas.
 - No source Parquet rows are modified or deleted.
+
+## v1.0.1 — Quantitative Integrity & Calibration QA
+
+- Added finite-positive IV guards to Smile, Raw SVI, residual, and surface chart rendering.
+- Rebuilt 2,698 Raw SVI expiry fits with DTE/IV/spread/review-flag screening.
+- Rebuilt 197 snapshot-wide SSVI fits and retained explicit calendar/butterfly REVIEW states.
+- Masked SSVI surface cells outside observed calibration support for each expiry.
+- Regenerated manifest checksums, calibration reports, and v1.0.1 release QA.
+- Preserved existing 3D interaction controls.

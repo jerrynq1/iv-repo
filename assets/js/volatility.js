@@ -33,11 +33,11 @@
     const hasAny=!!fitted || ssvi.status==='FIT_OK';
     $('fit-status').textContent=hasAny ? 'FIT COMPLETE · DIAGNOSTICS' : 'REVIEW / INSUFFICIENT DATA';
     $('fit-status').className=`status ${hasAny?'warn':'pending'}`;
-    $('fit-message').textContent='Raw SVI is fitted independently per expiration; SSVI is fitted snapshot-wide. Optimizer convergence is not an arbitrage-free guarantee. Review residuals, butterfly and calendar diagnostics.';
+    $('fit-message').textContent='Raw SVI is fitted independently per expiration; SSVI is fitted snapshot-wide. Surface cells outside observed calibration support are masked. Optimizer convergence and grid diagnostics are not a global arbitrage-free proof.';
     const cards=[];
     if(fitted) cards.push({title:'RAW SVI · SELECTED EXPIRY',text:`N: ${fitted.n_points}\nRMSE total variance: ${fitted.rmse_total_variance?.toExponential(3)??'—'}\nRMSE IV: ${Number(fitted.rmse_iv_pp).toFixed(3)} pp\nMAE IV: ${Number(fitted.mae_iv_pp).toFixed(3)} pp\n(a,b,ρ,m,σ): ${[fitted.a,fitted.b,fitted.rho,fitted.m,fitted.sigma].map(x=>Number(x).toFixed(5)).join(', ')}\nMin g(k): ${Number(fitted.min_butterfly_g_grid).toFixed(5)}\n${fitted.arbitrage_grid_status}`});
     else cards.push({title:'RAW SVI · SELECTED EXPIRY',text:svi.status||'No fit available.'});
-    cards.push({title:'SSVI · SNAPSHOT-WIDE',text:`Status: ${ssvi.status||'NOT_RUN'}\nUsable expiries: ${ssvi.usable_expiries??0}\nRMSE total variance: ${ssvi.rmse_total_variance?.toExponential(3)??'—'}\nButterfly sufficient conditions: ${ssvi.ssvi_butterfly_sufficient_conditions_grid?'PASS':'REVIEW'}\nCalendar monotonicity: ${ssvi.calendar_monotone_grid?'PASS':'REVIEW'}\n(ρ,η,γ): ${[ssvi.rho,ssvi.eta,ssvi.gamma].map(x=>x==null?'—':Number(x).toFixed(5)).join(', ')}`});
+    cards.push({title:'SSVI · SNAPSHOT-WIDE',text:`Optimizer: ${ssvi.status||'NOT_RUN'}\nUsable expiries: ${ssvi.usable_expiries??0}\nRMSE IV: ${ssvi.rmse_iv_pp==null?'—':Number(ssvi.rmse_iv_pp).toFixed(3)+' pp'}\nButterfly sufficient conditions: ${ssvi.ssvi_butterfly_sufficient_conditions_grid===true?'PASS':ssvi.ssvi_butterfly_sufficient_conditions_grid===false?'REVIEW':'NOT CHECKED'}\nCalendar monotonicity: ${ssvi.calendar_monotone_grid===true?'PASS':ssvi.calendar_monotone_grid===false?'REVIEW':'NOT CHECKED'}\nNote: grid/sufficient-condition diagnostics are not a global proof.\n(ρ,η,γ): ${[ssvi.rho,ssvi.eta,ssvi.gamma].map(x=>x==null?'—':Number(x).toFixed(5)).join(', ')}`});
     cards.push({title:'FORWARD · MODEL CONVENTION',text:`F = S·exp((r−q)T)\nk = ln(K/F)\nr = 0.05% · 3M T-bill approximation\nq = 0.94% · QQQ dividend approximation\nCarry: user-supplied constant 2011 approximation\nIV vendor convention and source Delta remain unverified`});
     for(const c of cards){const el=document.createElement('div');el.className='fit-card';const b=document.createElement('b');b.textContent=c.title;const p=document.createElement('p');p.style.whiteSpace='pre-line';p.textContent=c.text;el.append(b,p);root.appendChild(el);}
     renderCalibrationCharts(expiry);
@@ -46,10 +46,11 @@
     const svi=expiry?.svi||{}; const obs=svi.observations||{}; const curve=svi.curve||{};
     $('raw-svi-meta').textContent=expiry?`${expiry.expiration} · ${expiry.dte} DTE`:'—';
     if(svi.status==='FIT_OK' && curve.k?.length){
-      const traces=[{type:'scatter',mode:'markers',name:'Market IV',x:obs.k||[],y:obs.iv_pct||[],marker:{size:6,color:'#4ba8ee'},hovertemplate:'k %{x:.4f}<br>Market %{y:.2f}%<extra></extra>'},{type:'scatter',mode:'lines',name:'Raw SVI fitted',x:curve.k,y:curve.iv_pct,line:{width:3,color:'#45d6a5'},hovertemplate:'k %{x:.4f}<br>Fitted %{y:.2f}%<extra></extra>'}];
+      const obsRows=(obs.k||[]).map((k,i)=>({k,iv:obs.iv_pct?.[i],res:obs.residual_pp?.[i]})).filter(p=>Number.isFinite(p.k)&&Number.isFinite(p.iv)&&p.iv>0&&Number.isFinite(p.res));
+      const curveRows=(curve.k||[]).map((k,i)=>({k,iv:curve.iv_pct?.[i]})).filter(p=>Number.isFinite(p.k)&&Number.isFinite(p.iv)&&p.iv>0);
+      const traces=[{type:'scatter',mode:'markers',name:'Market IV · screened',x:obsRows.map(p=>p.k),y:obsRows.map(p=>p.iv),marker:{size:6,color:'#4ba8ee'},hovertemplate:'k %{x:.4f}<br>Market %{y:.2f}%<extra></extra>'},{type:'scatter',mode:'lines',name:'Raw SVI fitted',x:curveRows.map(p=>p.k),y:curveRows.map(p=>p.iv),line:{width:3,color:'#45d6a5'},hovertemplate:'k %{x:.4f}<br>Fitted %{y:.2f}%<extra></extra>'}];
       renderPlot('raw-svi-chart',traces,plotLayout('','Log-forward-moneyness · k','Implied volatility (%)'));
-      const residual=obs.residual_pp||[];
-      renderPlot('svi-residual-chart',[{type:'bar',name:'Residual',x:obs.k||[],y:residual,marker:{color:'#e8a34b'},hovertemplate:'k %{x:.4f}<br>Residual %{y:.3f} pp<extra></extra>'}],plotLayout('','Log-forward-moneyness · k','Residual (IV pp)'));
+      renderPlot('svi-residual-chart',[{type:'bar',name:'Residual',x:obsRows.map(p=>p.k),y:obsRows.map(p=>p.res),marker:{color:'#e8a34b'},hovertemplate:'k %{x:.4f}<br>Residual %{y:.3f} pp<extra></extra>'}],plotLayout('','Log-forward-moneyness · k','Residual (IV pp)'));
     }else{
       noPlot('raw-svi-chart',`Raw SVI unavailable: ${svi.status||'NO_FIT'}`);noPlot('svi-residual-chart','Residuals are unavailable until a Raw SVI fit succeeds.');
     }
@@ -71,10 +72,12 @@
     const traces=[];
     for (const [key,label] of [['C','Calls'],['P','Puts']]) {
       if (side !== 'BOTH' && side !== key) continue;
-      const pts=expiry.smile?.[key] || [];
-      const useMoneyness = dayPayload.surface_axis === 'log_forward_moneyness' && pts.some(p=>p.log_moneyness!=null);
-      traces.push({type:'scatter',mode:'markers',name:label,x:pts.map(p=>useMoneyness?p.log_moneyness:p.strike),y:pts.map(p=>p.iv_pct),
-        customdata:pts.map(p=>[p.delta,p.volume,p.open_interest,p.spread_pct_mid,p.review_flag]),
+      const rawPts=expiry.smile?.[key] || [];
+      const pts=rawPts.filter(p=>Number.isFinite(Number(p.iv_pct))&&Number(p.iv_pct)>0&&Number.isFinite(Number(p.strike))&&Number(p.strike)>0);
+      const useMoneyness = dayPayload.surface_axis === 'log_forward_moneyness' && pts.some(p=>Number.isFinite(Number(p.log_moneyness)));
+      const plotPts=pts.filter(p=>!useMoneyness||Number.isFinite(Number(p.log_moneyness)));
+      traces.push({type:'scatter',mode:'markers',name:label,x:plotPts.map(p=>useMoneyness?p.log_moneyness:p.strike),y:plotPts.map(p=>p.iv_pct),
+        customdata:plotPts.map(p=>[p.delta,p.volume,p.open_interest,p.spread_pct_mid,p.review_flag]),
         marker:{size:6,opacity:.78},
         hovertemplate:`${useMoneyness?'ln(K/F)':'Strike'} %{x}<br>IV %{y:.2f}%<br>Delta %{customdata[0]}<br>Volume %{customdata[1]}<br>OI %{customdata[2]}<br>Spread % mid %{customdata[3]}<br>Review flag %{customdata[4]}<extra>%{fullData.name}</extra>`});
     }
@@ -111,7 +114,7 @@
       {type:'scatter',mode:'lines+markers',name:'Put Δ≈−0.50',x:term.filter(e=>e.put_atm_iv_delta_proxy_pct!=null).map(e=>e.dte),y:term.filter(e=>e.put_atm_iv_delta_proxy_pct!=null).map(e=>e.put_atm_iv_delta_proxy_pct),marker:{size:5}}],plotLayout('', 'Calendar DTE', 'IV proxy (%)'),{responsive:true,displaylogo:false});
     const points=dayPayload.surface_points || [];
     const x=points.map(p=>mode?p.log_moneyness:p.strike);
-    const valid=points.filter(p=>(mode?p.log_moneyness!=null:p.strike!=null)&&p.iv_pct!=null);
+    const valid=points.filter(p=>(mode?Number.isFinite(Number(p.log_moneyness)):Number.isFinite(Number(p.strike)))&&Number.isFinite(Number(p.iv_pct))&&Number(p.iv_pct)>0&&Number(p.dte)>0);
     const surfaces=['C','P'].map((right,i)=>{const rows=valid.filter(p=>p.right===right);return {type:'scatter3d',mode:'markers',name:right==='C'?'Calls':'Puts',x:rows.map(p=>mode?p.log_moneyness:p.strike),y:rows.map(p=>p.dte),z:rows.map(p=>p.iv_pct),marker:{size:3,opacity:.72},hovertemplate:`${mode?'k':'Strike'} %{x}<br>DTE %{y}<br>IV %{z:.2f}%<extra>${right}</extra>`};});
     renderPlot('surface-chart',surfaces,{paper_bgcolor:'rgba(0,0,0,0)',font:{color:'#a9bdd0',family:'DM Mono, monospace',size:10},margin:{l:0,r:0,t:8,b:0},scene:{xaxis:{title:mode?'log(K/F)':'Strike',gridcolor:'#1b3045'},yaxis:{title:'DTE',gridcolor:'#1b3045'},zaxis:{title:'IV (%)',gridcolor:'#1b3045'},bgcolor:'rgba(5,12,21,.25)'},legend:{orientation:'h',y:1.02,x:0}});
     if (expiries.length) {sel.value=expiries[0].expiration;renderExpiry(sel.value);} else {noPlot('smile-chart','No positive-DTE quote candidates for this snapshot.');}
