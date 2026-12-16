@@ -7,3 +7,5 @@
 .diag-columns{margin-top:12px}.diag-columns h3{font-size:13px;margin:0 0 10px;color:var(--text)}.diag-metrics{margin:17px 0}.diag-columns .check-row{grid-template-columns:1fr auto}.diag-columns .check-row .pill{display:none}.diagnostics-panel .small{margin-top:14px}
 /* v0.3 Module 2 entry point */
 .hero-tags a{border:1px solid rgba(65,217,232,.4);padding:7px 9px;border-radius:3px;color:var(--cyan);text-decoration:none;font:10px var(--mono);letter-spacing:.12em}.hero-tags a:hover,.explorer-link:hover{background:rgba(65,217,232,.08)}.explorer-callout{margin-bottom:6px}.explorer-link{font:10px var(--mono);letter-spacing:.08em;color:var(--cyan);text-decoration:none;border:1px solid rgba(65,217,232,.35);padding:9px 12px;border-radius:4px;white-space:nowrap}
+/* v0.4 Module 3 entry point */
+.track-state-link{display:inline-block;text-decoration:none;border:1px solid rgba(65,217,232,.28);padding:6px 8px;border-radius:3px}.track-state-link.active{color:var(--green);border-color:rgba(84,223,168,.35)}
