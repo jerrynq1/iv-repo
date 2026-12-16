@@ -45,18 +45,6 @@
       <p>Surface and ATM outputs will appear after the Colab export. Without a synchronized QQQ underlying series, the 3D view uses Strike × DTE × IV and the ATM measure is only a source-Delta-near-0.50 proxy. SVI/SSVI calibration requires exact-date QQQ underlying data and is enabled in this build.</p>
     </section>
 
-    <section class="panel history-panel" id="historical-replay-panel">
-      <div class="section-head"><div><div class="eyebrow">HISTORICAL RESEARCH · 197 SNAPSHOTS</div><h2>Surface History & Regime Replay</h2></div><span id="history-status" class="chart-meta">LOADING SUMMARY…</span></div>
-      <div class="history-controls">
-        <label>START DATE<select id="history-start"></select></label>
-        <label>END DATE<select id="history-end"></select></label>
-        <label>METRIC<select id="history-metric"><option value="atm_iv_median_pct">Cross-expiration ATM IV proxy</option><option value="rr25_median_pp">25Δ Risk Reversal · C−P</option><option value="bf25_median_pp">25Δ Butterfly proxy</option><option value="ssvi_rmse_iv_pp">SSVI RMSE · IV pp</option><option value="raw_svi_median_rmse_iv_pp">Raw SVI median RMSE · IV pp</option><option value="underlying_close">QQQ close</option></select></label>
-      </div>
-      <div class="history-metrics" id="history-metrics"><div class="history-stat"><span>SNAPSHOTS IN RANGE</span><b>—</b></div><div class="history-stat"><span>MEDIAN ATM IV PROXY</span><b>—</b></div><div class="history-stat"><span>MEDIAN SSVI RMSE</span><b>—</b></div><div class="history-stat"><span>SSVI DIAGNOSTICS PASS</span><b>—</b></div></div>
-      <div id="history-chart" class="history-chart"><p class="muted">Loading historical summary…</p></div>
-      <p class="chart-note">This view summarizes precomputed daily exports; it does not fetch or refit all option chains. ATM, RR25 and BF25 are source-Delta proxies. Missing values remain gaps, not zeroes. Select a point to jump to that snapshot above.</p>
-    </section>
-
     <section class="chart-grid">
       <article class="panel chart-panel">
         <div class="chart-heading"><div><div class="eyebrow">CROSS-SECTION</div><h2>Implied Volatility Smile</h2></div><span id="smile-meta" class="chart-meta">—</span></div>
@@ -117,9 +105,26 @@
         <li>SVI/SSVI fits stored vendor IV observations, not independently repriced mid quotes. Grid-based arbitrage diagnostics are not a formal global proof.</li>
       </ul>
     </section>
+
+<section class="panel v09-panel" id="surface-analytics">
+ <div class="section-head"><div><div class="eyebrow">MODULE 03 · V1.0.0</div><h2>Surface Analytics</h2></div><span class="status pass">HISTORICAL REPLAY</span></div>
+ <p class="muted small">Complete historical analytics and snapshot comparison. Measures remain source-Delta proxies where noted; missing observations are never interpolated or forward-filled.</p>
+ <div class="v09-controls"><label>COMPARE SNAPSHOT A<select id="v09-date-a"></select></label><label>COMPARE SNAPSHOT B<select id="v09-date-b"></select></label></div>
+ <div class="v09-metrics" id="v09-compare-metrics"></div><div class="v10-actions"><span id="v10-regime-label" class="chart-meta">REGIME: —</span><button type="button" id="v10-export-csv" class="v10-button">EXPORT HISTORY CSV</button></div>
+ <div class="v09-grid">
+  <article class="panel chart-panel"><div class="chart-heading"><div><div class="eyebrow">VOLATILITY REGIME</div><h2>ATM IV proxy history</h2></div><span class="chart-meta">NEAREST 30D EXPIRY</span></div><div id="v09-atm-chart" class="chart-box"></div></article>
+  <article class="panel chart-panel"><div class="chart-heading"><div><div class="eyebrow">SKEW DYNAMICS</div><h2>25Δ Risk Reversal / Butterfly</h2></div><span class="chart-meta">SOURCE DELTA PROXY</span></div><div id="v09-skew-chart" class="chart-box"></div></article>
+  <article class="panel chart-panel"><div class="chart-heading"><div><div class="eyebrow">TERM STRUCTURE</div><h2>Compare maturity curves</h2></div><span class="chart-meta">ATM IV PROXY</span></div><div id="v09-term-chart" class="chart-box"></div></article>
+  <article class="panel chart-panel"><div class="chart-heading"><div><div class="eyebrow">MODEL STABILITY</div><h2>Calibration error history</h2></div><span class="chart-meta">IV PP / TOTAL VARIANCE</span></div><div id="v09-model-chart" class="chart-box"></div></article>
+  <article class="panel chart-panel wide-chart"><div class="chart-heading"><div><div class="eyebrow">REGIME DISTRIBUTION</div><h2>ATM IV percentile map</h2></div><span class="chart-meta">FULL SAMPLE RANK</span></div><div id="v09-regime-chart" class="chart-box"></div></article>
+ </div>
+ <p class="chart-note">Methodology: ATM is the existing source-Delta-near-0.50 proxy for the expiration closest to 30 calendar DTE. RR25/BF25 are displayed only when source fields exist. Regime percentile is ranked against the complete 2011 sample, not a live forecasting signal. No missing dates or values are forward-filled.</p>
+</section>
+
     <footer><span>QQQ HISTORICAL OPTIONS LAB · MODULE 03</span><span>PARQUET → PYTHON → JSON → STATIC RESEARCH UI</span></footer>
   </main>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <script src="assets/js/volatility.js"></script>
+  <script src="assets/js/v10-analytics.js"></script>
 </body>
 </html>

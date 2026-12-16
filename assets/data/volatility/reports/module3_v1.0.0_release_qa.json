@@ -1,0 +1,30 @@
+{
+  "release": "1.0.0",
+  "audit_timestamp_utc": "2026-12-16T16:36:26.385214+00:00",
+  "manifest_snapshot_count": 197,
+  "verified_shard_count": 197,
+  "candidate_rows_manifest": 177065,
+  "candidate_rows_sum_shards": 177065,
+  "expiration_records": 2698,
+  "surface_points": 177065,
+  "raw_svi_fit_ok_records": 2513,
+  "raw_svi_non_fit_ok_records": 185,
+  "ssvi_status_counts": {
+    "FIT_OK": 197
+  },
+  "underlying_coverage_pct": 100.0,
+  "carry_status": "USER_SUPPLIED_APPROXIMATION",
+  "delta_convention_status": "SOURCE_DELTA_UNVERIFIED",
+  "integrity_errors": [],
+  "limitations": [
+    "2011 constant carry approximation is user-supplied, not a historical daily curve.",
+    "Source Delta convention is not independently verified.",
+    "ATM/RR25/BF25 in analytics history are source-Delta proxies.",
+    "Finite-grid SVI butterfly checks are not a proof of global static-arbitrage freedom.",
+    "Static site does not independently reprice market quotes."
+  ],
+  "ssvi_butterfly_sufficient_condition_grid_pass_count": 134,
+  "ssvi_calendar_monotone_grid_pass_count": 193,
+  "ssvi_butterfly_review_count": 63,
+  "ssvi_calendar_review_count": 4
+}

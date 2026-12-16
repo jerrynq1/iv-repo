@@ -3,7 +3,6 @@
   const BASE = 'assets/data/volatility/';
   let manifest = null;
   let dayPayload = null;
-  let historySummary = null;
   const fmt = (x) => Number(x).toLocaleString('en-US');
   const pct = (x) => x == null || !Number.isFinite(Number(x)) ? '—' : `${Number(x).toFixed(2)}%`;
   const plotLayout = (title, xTitle, yTitle) => ({
@@ -125,40 +124,6 @@
     dayPayload=await res.json(); renderDay();
     status(`DATA READY · ${manifest.dataset.date_min} → ${manifest.dataset.date_max}`,'pass');
   }
-
-  async function loadHistoricalSummary(){
-    const statusEl=$('history-status');
-    try{
-      const r=await fetch(BASE+'reports/historical_surface_summary.json',{cache:'no-cache'});
-      if(!r.ok) throw new Error(`HTTP ${r.status}`);
-      historySummary=await r.json();
-      const dates=historySummary.rows.map(x=>x.date);
-      for(const id of ['history-start','history-end']){const el=$(id);el.replaceChildren();dates.forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent=d;el.appendChild(o);});}
-      $('history-start').value=dates[0];$('history-end').value=dates[dates.length-1];
-      $('history-start').addEventListener('change',renderHistoricalSummary);
-      $('history-end').addEventListener('change',renderHistoricalSummary);
-      $('history-metric').addEventListener('change',renderHistoricalSummary);
-      renderHistoricalSummary();statusEl.textContent=`READY · ${dates.length} SNAPSHOTS`;
-    }catch(e){statusEl.textContent='SUMMARY UNAVAILABLE';noPlot('history-chart',`Historical summary unavailable: ${e.message}`);}
-  }
-  function renderHistoricalSummary(){
-    if(!historySummary)return;
-    const all=historySummary.rows;let start=$('history-start').value,end=$('history-end').value;
-    if(start>end){[start,end]=[end,start];$('history-start').value=start;$('history-end').value=end;}
-    const rows=all.filter(x=>x.date>=start&&x.date<=end);const key=$('history-metric').value;
-    const labels={atm_iv_median_pct:'Cross-expiration ATM IV proxy (%)',rr25_median_pp:'25Δ Risk Reversal · C−P (pp)',bf25_median_pp:'25Δ Butterfly proxy (pp)',ssvi_rmse_iv_pp:'SSVI RMSE (IV pp)',raw_svi_median_rmse_iv_pp:'Raw SVI median RMSE (IV pp)',underlying_close:'QQQ close ($)'};
-    const vals=rows.map(x=>x[key]);const good=vals.filter(x=>x!=null&&Number.isFinite(Number(x)));
-    const sortedGood=good.slice().sort((a,b)=>a-b);const median=sortedGood.length?(sortedGood.length%2?sortedGood[(sortedGood.length-1)/2]:(sortedGood[sortedGood.length/2-1]+sortedGood[sortedGood.length/2])/2):null;
-    const ss=rows.filter(x=>x.ssvi_calendar_pass&&x.ssvi_butterfly_pass).length;
-    const metricStatLabel=({atm_iv_median_pct:'MEDIAN ATM IV PROXY',rr25_median_pp:'MEDIAN RR25 PROXY',bf25_median_pp:'MEDIAN BF25 PROXY',ssvi_rmse_iv_pp:'MEDIAN SSVI RMSE',raw_svi_median_rmse_iv_pp:'MEDIAN RAW SVI RMSE',underlying_close:'MEDIAN QQQ CLOSE'})[key]||'MEDIAN SELECTED METRIC';
-    const metrics=[['SNAPSHOTS IN RANGE',rows.length],[metricStatLabel,median==null?'—':`${Number(median).toFixed(2)}${key==='atm_iv_median_pct'?'%':key==='underlying_close'?'':' pp'}`],['MEDIAN SSVI RMSE',(()=>{const a=rows.map(x=>x.ssvi_rmse_iv_pp).filter(x=>x!=null).sort((a,b)=>a-b);return a.length?`${a[Math.floor((a.length-1)/2)].toFixed(2)} pp`:'—';})()],['SSVI DIAGNOSTICS PASS',`${ss}/${rows.filter(x=>x.ssvi_calendar_pass!=null&&x.ssvi_butterfly_pass!=null).length}`]];
-    const box=$('history-metrics');box.replaceChildren();metrics.forEach(([label,value])=>{const d=document.createElement('div');d.className='history-stat';const a=document.createElement('span');a.textContent=label;const b=document.createElement('b');b.textContent=value;d.append(a,b);box.append(d);});
-    const trace={type:'scatter',mode:'lines+markers',name:labels[key],x:rows.map(x=>x.date),y:rows.map(x=>x[key]),connectgaps:false,marker:{size:5},line:{width:2},customdata:rows.map(x=>[x.candidate_count,x.expiration_count,x.ssvi_rmse_iv_pp]),hovertemplate:'%{x}<br>%{y:.3f}<br>Quotes %{customdata[0]}<br>Expiries %{customdata[1]}<br>SSVI RMSE %{customdata[2]:.3f} pp<extra></extra>'};
-    renderPlot('history-chart',[trace],{...plotLayout('', 'Snapshot date',labels[key]),xaxis:{title:'Snapshot date',type:'date',gridcolor:'#1b3045'},yaxis:{title:labels[key],gridcolor:'#1b3045'},hovermode:'x unified'});
-    const chart=$('history-chart');if(chart.removeAllListeners)chart.removeAllListeners('plotly_click');
-    if(chart.on)chart.on('plotly_click',ev=>{const date=ev?.points?.[0]?.x;if(date&&manifest?.days?.some(d=>d.date===date)){$('snapshot-date').value=date;loadDate(date).catch(err=>$('load-message').textContent=err.message);window.scrollTo({top:0,behavior:'smooth'});}});
-  }
-
   async function init() {
     try {
       const res=await fetch(BASE+'manifest.json',{cache:'no-cache'});
@@ -174,7 +139,7 @@
       $('snapshot-date').addEventListener('change',e=>loadDate(e.target.value).catch(err=>$('load-message').textContent=err.message));
       $('expiration-select').addEventListener('change',e=>renderExpiry(e.target.value));
       $('right-select').addEventListener('change',()=>renderExpiry($('expiration-select').value));
-      await Promise.all([loadDate(manifest.dataset.date_max),loadHistoricalSummary()]);
+      await loadDate(manifest.dataset.date_max);
     } catch(err) {
       status('MODULE 3 EXPORT NOT FOUND','pending');
       $('load-message').textContent='Chưa tìm thấy assets/data/volatility/manifest.json. Chạy notebook 02_volatility_surface.ipynb rồi đưa thư mục assets/data/volatility lên website. Chi tiết: '+err.message;

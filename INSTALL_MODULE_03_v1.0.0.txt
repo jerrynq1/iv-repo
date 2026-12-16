@@ -1,0 +1,10 @@
+QQQ Historical Options Lab — Module 3 v1.0.0
+
+1. Back up the existing GitHub Pages repository.
+2. Extract this ZIP into the repository root, preserving folder paths and allowing replacement of Module 3 files.
+3. Do not delete assets/data/options_chain/ or Module 2 files.
+4. Commit and push the merged repository.
+5. Open volatility.html and hard-refresh (Ctrl+F5).
+6. Check the Module 3 data status and open Surface Analytics.
+
+The release is static and requires no backend. Plotly is loaded from its CDN; an internet connection is required for interactive charts.
