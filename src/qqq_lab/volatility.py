@@ -242,6 +242,7 @@ def fit_ssvi_global(slices: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _load_spot_csv(path: str | Path | None) -> pd.DataFrame | None:
+    """Load and validate date-keyed QQQ OHLC/close and optional carry inputs."""
     if not path:
         return None
     p = Path(path)
@@ -251,18 +252,218 @@ def _load_spot_csv(path: str | Path | None) -> pd.DataFrame | None:
     required = {"date", "close"}
     if not required.issubset(spot.columns):
         raise ValueError("Underlying CSV requires columns: date, close")
-    spot["date"] = pd.to_datetime(spot["date"], errors="coerce")
-    spot["close"] = pd.to_numeric(spot["close"], errors="coerce")
+    spot["date"] = pd.to_datetime(spot["date"], errors="coerce").dt.normalize()
+    numeric = [c for c in ["open", "high", "low", "close", "volume", "risk_free_rate", "dividend_yield"] if c in spot]
+    for c in numeric:
+        spot[c] = pd.to_numeric(spot[c], errors="coerce")
+    if spot["date"].isna().any():
+        raise ValueError("Underlying CSV contains invalid or blank dates")
+    if spot["date"].duplicated().any():
+        examples = spot.loc[spot["date"].duplicated(keep=False), "date"].dt.strftime("%Y-%m-%d").unique()[:5]
+        raise ValueError("Underlying CSV contains duplicate dates: " + ", ".join(examples))
+    if spot["close"].isna().any() or (spot["close"] <= 0).any():
+        raise ValueError("Underlying close prices must be present and positive")
+    ohlc = {"open", "high", "low", "close"}
+    if ohlc.issubset(spot.columns):
+        bad = (
+            (spot["high"] < spot[["open", "low", "close"]].max(axis=1))
+            | (spot["low"] > spot[["open", "high", "close"]].min(axis=1))
+            | (spot[["open", "high", "low", "close"]] <= 0).any(axis=1)
+        )
+        if bad.any():
+            raise ValueError(f"Underlying CSV contains {int(bad.sum())} invalid OHLC rows")
+    has_rate = "risk_free_rate" in spot.columns and spot["risk_free_rate"].notna().all()
+    has_dividend = "dividend_yield" in spot.columns and spot["dividend_yield"].notna().all()
     if "risk_free_rate" not in spot:
         spot["risk_free_rate"] = 0.0
     if "dividend_yield" not in spot:
         spot["dividend_yield"] = 0.0
-    for c in ["risk_free_rate", "dividend_yield"]:
-        spot[c] = pd.to_numeric(spot[c], errors="coerce").fillna(0.0)
-    spot = spot.dropna(subset=["date", "close"]).drop_duplicates("date", keep="last")
-    if (spot["close"] <= 0).any():
-        raise ValueError("Underlying close prices must be positive")
-    return spot
+    spot["risk_free_rate"] = pd.to_numeric(spot["risk_free_rate"], errors="coerce")
+    spot["dividend_yield"] = pd.to_numeric(spot["dividend_yield"], errors="coerce")
+    carry_complete = bool(has_rate and has_dividend)
+    if not carry_complete:
+        # Do not mix partial carry observations with silent zero defaults.
+        spot["risk_free_rate"] = 0.0
+        spot["dividend_yield"] = 0.0
+    spot["carry_inputs_complete"] = carry_complete
+    spot["carry_assumption"] = "OBSERVED_RATE_AND_DIVIDEND" if carry_complete else "ZERO_CARRY_ASSUMPTION"
+    return spot.sort_values("date").reset_index(drop=True)
+
+
+def enrich_volatility_export_with_underlying(
+    output_dir: str | Path,
+    underlying_csv: str | Path,
+    *,
+    days_in_year: float = 365.0,
+) -> dict[str, Any]:
+    """Join QQQ daily OHLC into an existing Module 3 export and rebuild forward-moneyness fits.
+
+    If rate/dividend inputs are absent, zero carry is explicit and all resulting
+    forward/SVI/SSVI outputs remain assumption-based diagnostics, not verified forwards.
+    """
+    output = Path(output_dir)
+    manifest_path = output / "manifest.json"
+    if not manifest_path.exists():
+        raise FileNotFoundError(f"Module 3 manifest not found: {manifest_path}")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    spot = _load_spot_csv(underlying_csv)
+    if spot is None:
+        raise ValueError("Underlying CSV is required")
+    spot_by_date = {r.date.strftime("%Y-%m-%d"): r for r in spot.itertuples(index=False)}
+    svi_rows, ssvi_rows = [], []
+    matched_dates, unmatched_dates, matched_rows = [], [], 0
+    zero_carry = not bool(spot["carry_inputs_complete"].all())
+
+    for entry in manifest["days"]:
+        date_key = entry["date"]
+        path = output / entry["file"]
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        row = spot_by_date.get(date_key)
+        if row is None:
+            unmatched_dates.append(date_key)
+            payload["surface_axis"] = "strike"
+            payload["underlying"] = None
+            payload["forward_assumption"] = "NO_MATCHED_UNDERLYING"
+            payload["ssvi"] = {"status": "SKIPPED_NO_MATCHED_UNDERLYING"}
+            for point in payload.get("surface_points", []):
+                point["log_moneyness"] = None
+                point["forward"] = None
+            for expiry in payload.get("expirations", []):
+                expiry["svi"] = {"status": "SKIPPED_NO_MATCHED_UNDERLYING"}
+            path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False), encoding="utf-8")
+            entry.update({"size_bytes": path.stat().st_size, "sha256": _sha256(path)})
+            continue
+
+        matched_dates.append(date_key)
+        close = float(row.close)
+        payload["underlying_rows"] = 1
+        payload["underlying"] = {
+            "ticker": str(getattr(row, "ticker", "QQQ")),
+            "date": date_key,
+            "open": _json_safe(getattr(row, "open", None)),
+            "high": _json_safe(getattr(row, "high", None)),
+            "low": _json_safe(getattr(row, "low", None)),
+            "close": close,
+            "volume": _json_safe(getattr(row, "volume", None)),
+        }
+        payload["forward_assumption"] = "ZERO_CARRY_ASSUMPTION" if zero_carry else "OBSERVED_RATE_AND_DIVIDEND"
+        for point in payload.get("surface_points", []):
+            T = float(point["dte"]) / float(days_in_year)
+            # Each snapshot's daily rate/yield is joined from the same date.
+            r = float(getattr(row, "risk_free_rate", 0.0))
+            q = float(getattr(row, "dividend_yield", 0.0))
+            forward = close * math.exp((r - q) * T)
+            point["forward"] = forward
+            point["log_moneyness"] = math.log(float(point["strike"]) / forward) if float(point["strike"]) > 0 else None
+        payload["surface_axis"] = "log_forward_moneyness"
+        matched_rows += int(payload.get("candidate_count", 0))
+        # Add moneyness to smile rows and explicit, convention-labelled RR/BF diagnostics.
+        for expiry in payload.get("expirations", []):
+            T_exp = float(expiry["dte"]) / float(days_in_year)
+            r_exp = float(getattr(row, "risk_free_rate", 0.0))
+            q_exp = float(getattr(row, "dividend_yield", 0.0))
+            f_exp = close * math.exp((r_exp - q_exp) * T_exp)
+            for side in ("C", "P"):
+                for quote in expiry.get("smile", {}).get(side, []):
+                    quote["forward"] = f_exp
+                    quote["log_moneyness"] = math.log(float(quote["strike"]) / f_exp)
+            calls = [x["iv_pct"] for x in expiry.get("smile", {}).get("C", []) if x.get("delta") is not None and 0.20 <= float(x["delta"]) <= 0.30]
+            puts = [x["iv_pct"] for x in expiry.get("smile", {}).get("P", []) if x.get("delta") is not None and -0.30 <= float(x["delta"]) <= -0.20]
+            if calls and puts:
+                call25, put25 = float(np.median(calls)), float(np.median(puts))
+                expiry["rr25_call_minus_put_source_delta_proxy_pp"] = call25 - put25
+                expiry["rr25_put_minus_call_source_delta_proxy_pp"] = put25 - call25
+                atm = expiry.get("atm_iv_delta_proxy_pct")
+                expiry["bf25_source_delta_proxy_pp"] = (call25 + put25) / 2.0 - float(atm) if atm is not None else None
+            else:
+                expiry["rr25_call_minus_put_source_delta_proxy_pp"] = None
+                expiry["rr25_put_minus_call_source_delta_proxy_pp"] = None
+            expiry["delta_convention_status"] = "SOURCE_DELTA_UNVERIFIED"
+
+        for expiry in payload.get("expirations", []):
+            expiry["svi"] = {
+                "status": "PENDING_V0_7_CALIBRATION",
+                "n_points": len({float(p["strike"]) for p in payload.get("surface_points", []) if p.get("dte") == expiry["dte"]}),
+                "input_axis": "log_forward_moneyness",
+            }
+            svi_rows.append({"date": date_key, "expiration": expiry["expiration"], "dte": expiry["dte"], **expiry["svi"]})
+        ssvi_fit = {
+            "status": "PENDING_V0_8_CALIBRATION",
+            "usable_expiries": 0,
+            "interpretation_status": "NOT_RUN",
+        }
+        payload["ssvi"] = ssvi_fit
+        ssvi_rows.append({"date": date_key, **ssvi_fit})
+        path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False), encoding="utf-8")
+        entry.update({"size_bytes": path.stat().st_size, "sha256": _sha256(path)})
+
+    underlying_copy = output / "qqq_underlying_daily.csv"
+    spot.to_csv(underlying_copy, index=False)
+    carry_status = "ZERO_CARRY_ASSUMPTION" if zero_carry else "OBSERVED_RATE_AND_DIVIDEND"
+    manifest["module_version"] = "0.5.0"
+    manifest["method"].update({
+        "underlying_available": bool(matched_dates),
+        "underlying_ticker": "QQQ",
+        "underlying_match_count": len(matched_dates),
+        "underlying_unmatched_snapshot_dates": unmatched_dates,
+        "underlying_coverage_pct": 100.0 * len(matched_dates) / max(1, len(manifest["days"])),
+        "underlying_ohlc_validated": True,
+        "carry_status": carry_status,
+        "rate_dividend_note": (
+            "Observed continuously compounded annual decimals from CSV."
+            if not zero_carry else
+            "CSV did not provide complete risk_free_rate and dividend_yield; zero carry (r=0, q=0) used. Forward is a spot proxy, not independently verified."
+        ),
+        "forward_formula": "F = S * exp((r - q) * T)",
+        "surface_axis": "log_forward_moneyness" if matched_dates else "strike",
+        "calibration_enabled": False,
+        "delta_convention_status": "SOURCE_DELTA_UNVERIFIED",
+    })
+    manifest["dataset"]["underlying_matched_snapshot_count"] = len(matched_dates)
+    manifest["dataset"]["underlying_matched_candidate_rows"] = matched_rows
+    manifest["dataset"]["underlying_date_min"] = spot["date"].min().strftime("%Y-%m-%d")
+    manifest["dataset"]["underlying_date_max"] = spot["date"].max().strftime("%Y-%m-%d")
+    manifest["underlying_source"] = {
+        "file": underlying_copy.name,
+        "rows": int(len(spot)),
+        "sha256": _sha256(underlying_copy),
+        "date_min": spot["date"].min().strftime("%Y-%m-%d"),
+        "date_max": spot["date"].max().strftime("%Y-%m-%d"),
+        "columns": list(spot.columns),
+    }
+    (output / "reports").mkdir(exist_ok=True)
+    pd.DataFrame(svi_rows).to_csv(output / "reports" / "svi_fit_diagnostics.csv", index=False)
+    pd.DataFrame(ssvi_rows).to_csv(output / "reports" / "ssvi_fit_diagnostics.csv", index=False)
+    qa = {
+        "status": "PASS" if not unmatched_dates else "REVIEW",
+        "ticker": "QQQ",
+        "rows": int(len(spot)),
+        "duplicate_dates": 0,
+        "ohlc_validation": "PASS",
+        "snapshot_dates": len(manifest["days"]),
+        "matched_snapshot_dates": len(matched_dates),
+        "unmatched_snapshot_dates": unmatched_dates,
+        "coverage_pct": 100.0 * len(matched_dates) / max(1, len(manifest["days"])),
+        "carry_status": carry_status,
+        "notes": [
+            "Underlying dates are matched exactly by calendar date.",
+            "No forward fill or interpolation is performed.",
+            "If carry inputs are absent, F=S is used under an explicit zero-carry assumption.",
+            "SVI/SSVI outputs are exploratory until rate/dividend inputs and vendor conventions are independently validated.",
+        ],
+    }
+    (output / "reports" / "underlying_data_qa.json").write_text(json.dumps(qa, ensure_ascii=False, indent=2), encoding="utf-8")
+    manifest["generated_at_utc"] = datetime.now(timezone.utc).isoformat()
+    (output / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
+    (output / "reports" / "module3_summary.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
+    summary = output / "reports" / "module3_summary.md"
+    previous = summary.read_text(encoding="utf-8") if summary.exists() else "# Module 3 Summary"
+    summary.write_text(previous + "\\n\\n## QQQ Underlying Integration v0.5.0\\n\\n" +
+        f"- Matched snapshot dates: {len(matched_dates)}/{len(manifest['days'])}\\n" +
+        f"- Coverage: {qa['coverage_pct']:.2f}%\\n- Carry: {carry_status}\\n" +
+        "- Forward formula: F = S exp((r-q)T); no date interpolation.\\n" +
+        "- SVI/SSVI are exploratory until carry and vendor conventions are verified.\\n", encoding="utf-8")
+    return {"manifest": manifest, "qa": qa, "svi_fit_rows": len(svi_rows), "ssvi_fit_rows": len(ssvi_rows)}
 
 
 def run_volatility_pipeline(
@@ -274,6 +475,7 @@ def run_volatility_pipeline(
     max_spread_pct_mid: float | None = None,
     underlying_csv: str | Path | None = None,
     days_in_year: float = 365.0,
+    enable_calibration: bool = False,
 ) -> dict[str, Any]:
     """Load audited Parquet and produce daily JSON shards + fit reports."""
     audited_parquet = Path(audited_parquet)
@@ -323,7 +525,10 @@ def run_volatility_pipeline(
                 "call_atm_iv_delta_proxy_pct": _json_safe(call_atm),
                 "put_atm_iv_delta_proxy_pct": _json_safe(put_atm),
                 "rr25_source_delta_proxy_pp": _json_safe(rr25_proxy),
+                "rr25_put_minus_call_source_delta_proxy_pp": _json_safe(rr25_proxy),
+                "rr25_call_minus_put_source_delta_proxy_pp": _json_safe(-rr25_proxy) if pd.notna(rr25_proxy) else None,
                 "bf25_source_delta_proxy_pp": _json_safe(bf25_proxy),
+                "delta_convention_status": "SOURCE_DELTA_UNVERIFIED",
                 "candidate_count": int(len(grp)),
                 "smile": {},
                 "svi": None,
@@ -332,13 +537,15 @@ def run_volatility_pipeline(
                 rg = grp.loc[grp["right"].eq(right)].sort_values("strike")
                 expiry_payload["smile"][right] = [
                     {"strike": _json_safe(r.strike), "iv_pct": _json_safe(r.iv_pct), "delta": _json_safe(r.delta),
+                     "log_moneyness": _json_safe(getattr(r, "log_moneyness", np.nan)),
+                     "forward": _json_safe(getattr(r, "forward", np.nan)),
                      "volume": _json_safe(getattr(r, "volume", None)), "open_interest": _json_safe(getattr(r, "open_interest", None)),
                      "spread_pct_mid": _json_safe(getattr(r, "spread_pct_mid_calc", None)),
                      "review_flag": bool(getattr(r, "has_any_review_flag", False))}
                     for r in rg.itertuples(index=False)
                 ]
 
-            if spot_available:
+            if spot_available and enable_calibration:
                 spot_grp = grp.dropna(subset=["forward", "log_moneyness"])
                 if not spot_grp.empty:
                     # Median across Call/Put at each strike: avoid double-counting paired contracts.
@@ -350,20 +557,37 @@ def run_volatility_pipeline(
                         expiry_payload["svi"] = svi_fit
                         svi_rows.append({"date": date_key, "expiration": expiry_key, "dte": dte, **svi_fit})
                         ssvi_slices.append({"k": smile["log_moneyness"].to_numpy(), "iv_decimal": smile["iv_decimal"].to_numpy(), "T": dte / days_in_year})
+            elif spot_available:
+                expiry_payload["svi"] = {"status": "PENDING_V0_7_CALIBRATION"}
+                svi_rows.append({"date": date_key, "expiration": expiry_key, "dte": dte, **expiry_payload["svi"]})
 
             expiries_payload.append(expiry_payload)
         day_has_spot = bool("log_moneyness" in day.columns and day["log_moneyness"].notna().any())
-        ssvi_fit = fit_ssvi_global(ssvi_slices) if day_has_spot else {"status": "SKIPPED_NO_MATCHED_UNDERLYING"}
+        ssvi_fit = (
+            fit_ssvi_global(ssvi_slices) if day_has_spot and enable_calibration
+            else {"status": "PENDING_V0_8_CALIBRATION"} if day_has_spot
+            else {"status": "SKIPPED_NO_MATCHED_UNDERLYING"}
+        )
         ssvi_rows.append({"date": date_key, **ssvi_fit})
         day_payload = {
             "date": date_key,
             "candidate_count": int(len(day)),
             "surface_axis": "log_forward_moneyness" if day_has_spot else "strike",
             "underlying_rows": int(day["close"].notna().sum()) if "close" in day.columns else 0,
+            "underlying": ({
+                "ticker": "QQQ", "date": date_key,
+                "open": _json_safe(day["open"].dropna().iloc[0]) if "open" in day and day["open"].notna().any() else None,
+                "high": _json_safe(day["high"].dropna().iloc[0]) if "high" in day and day["high"].notna().any() else None,
+                "low": _json_safe(day["low"].dropna().iloc[0]) if "low" in day and day["low"].notna().any() else None,
+                "close": _json_safe(day["close"].dropna().iloc[0]) if "close" in day and day["close"].notna().any() else None,
+                "volume": _json_safe(day["volume"].dropna().iloc[0]) if "volume" in day and day["volume"].notna().any() else None,
+            } if "close" in day and day["close"].notna().any() else None),
+            "forward_assumption": "ZERO_CARRY_ASSUMPTION" if spot_available and not bool(spot["carry_inputs_complete"].all()) else ("OBSERVED_RATE_AND_DIVIDEND" if spot_available else "NO_MATCHED_UNDERLYING"),
             "expirations": expiries_payload,
             "surface_points": [
                 {"strike": _json_safe(r.strike), "dte": int(r.dte_calendar), "iv_pct": _json_safe(r.iv_pct),
-                 "right": str(r.right), "log_moneyness": _json_safe(getattr(r, "log_moneyness", np.nan))}
+                 "right": str(r.right), "forward": _json_safe(getattr(r, "forward", np.nan)),
+                 "log_moneyness": _json_safe(getattr(r, "log_moneyness", np.nan))}
                 for r in day.itertuples(index=False)
             ],
             "ssvi": ssvi_fit,
@@ -375,16 +599,61 @@ def run_volatility_pipeline(
     audit = json.loads(audit_summary_path.read_text(encoding="utf-8"))
     iv_note = "decimal assumption (0.25 = 25%); vendor convention still requires independent confirmation" if iv_scale == 1.0 else f"vendor raw IV multiplied by {iv_scale}; verify vendor convention"
     manifest = {
-        "module_version": "0.4.0", "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "module_version": "0.5.0", "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "source": {"file": audited_parquet.name, "sha256": _sha256(audited_parquet), "audit_status": audit.get("overall_status", "UNKNOWN")},
         "dataset": {"input_rows": int(len(audited)), "candidate_rows": counts["candidate_rows"], "snapshot_count": len(day_manifest), "date_min": day_manifest[0]["date"], "date_max": day_manifest[-1]["date"]},
         "screening": counts,
-        "method": {"iv_scale": iv_scale, "iv_unit_note": iv_note, "time_basis": f"calendar DTE / {days_in_year}", "quote_filter": "positive non-crossed two-sided bid/ask; no OI or volume floor", "max_spread_pct_mid": max_spread_pct_mid, "atm_proxy": "median IV where |abs(source Delta)-0.50| <= 0.10; not spot-derived ATM", "underlying_available": spot_available, "surface_axis": "log_forward_moneyness" if spot_available else "strike", "forward_formula": "F = spot * exp((risk_free_rate - dividend_yield) * T)" if spot_available else None, "rate_dividend_note": "CSV rates are continuously compounded annual decimals; defaults to 0 when columns omitted" if spot_available else "Underlying/forward series not supplied; SVI/SSVI disabled."},
+        "method": {"iv_scale": iv_scale, "iv_unit_note": iv_note, "time_basis": f"calendar DTE / {days_in_year}", "quote_filter": "positive non-crossed two-sided bid/ask; no OI or volume floor", "max_spread_pct_mid": max_spread_pct_mid, "atm_proxy": "median IV where |abs(source Delta)-0.50| <= 0.10; not spot-derived ATM", "underlying_available": bool(spot_available and candidates["close"].notna().any()), "surface_axis": "log_forward_moneyness" if spot_available else "strike", "forward_formula": "F = spot * exp((risk_free_rate - dividend_yield) * T)" if spot_available else None, "carry_status": ("ZERO_CARRY_ASSUMPTION" if spot_available and not bool(spot["carry_inputs_complete"].all()) else "OBSERVED_RATE_AND_DIVIDEND") if spot_available else "NO_UNDERLYING", "underlying_ohlc_validated": bool(spot_available), "rate_dividend_note": ("CSV does not provide complete risk_free_rate and dividend_yield; r=0 and q=0 are assumed. Forward is a spot proxy, not independently verified." if spot_available and not bool(spot["carry_inputs_complete"].all()) else "CSV rates/yields are continuously compounded annual decimals." ) if spot_available else "Underlying/forward series not supplied; SVI/SSVI disabled.", "calibration_enabled": bool(enable_calibration), "delta_convention_status": "SOURCE_DELTA_UNVERIFIED"},
         "days": day_manifest,
     }
+    if spot is not None:
+        matched_dates = sorted(set(candidates.loc[candidates["close"].notna(), "date"].dt.strftime("%Y-%m-%d")))
+        all_dates = [x["date"] for x in day_manifest]
+        manifest["method"]["underlying_match_count"] = len(matched_dates)
+        manifest["method"]["underlying_coverage_pct"] = 100.0 * len(matched_dates) / max(1, len(all_dates))
+        manifest["method"]["underlying_unmatched_snapshot_dates"] = sorted(set(all_dates) - set(matched_dates))
+        manifest["dataset"]["underlying_matched_snapshot_count"] = len(matched_dates)
+        manifest["dataset"]["underlying_matched_candidate_rows"] = int(candidates["close"].notna().sum())
+        underlying_path = Path(underlying_csv)
+        manifest["underlying_source"] = {
+            "file": underlying_path.name,
+            "rows": int(len(spot)),
+            "sha256": _sha256(underlying_path),
+            "date_min": spot["date"].min().strftime("%Y-%m-%d"),
+            "date_max": spot["date"].max().strftime("%Y-%m-%d"),
+            "columns": list(spot.columns),
+        }
     (output / "manifest.json").write_text(json.dumps(_json_safe(manifest), ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
     reports = output / "reports"
     reports.mkdir(exist_ok=True)
+    if spot is not None:
+        matched = int(manifest["method"].get("underlying_match_count", 0))
+        total_snapshots = int(manifest["dataset"]["snapshot_count"])
+        qa_report = {
+            "status": "PASS" if matched == total_snapshots else "REVIEW",
+            "ticker": "QQQ",
+            "rows": int(len(spot)),
+            "duplicate_dates": 0,
+            "ohlc_validation": "PASS",
+            "snapshot_dates": total_snapshots,
+            "matched_snapshot_dates": matched,
+            "unmatched_snapshot_dates": manifest["method"].get("underlying_unmatched_snapshot_dates", []),
+            "coverage_pct": manifest["method"].get("underlying_coverage_pct", 0.0),
+            "carry_status": manifest["method"].get("carry_status"),
+            "iv_observation_review": {
+                "candidate_rows": counts["candidate_rows"],
+                "iv_over_100pct_assuming_decimal": counts["candidate_iv_over_100pct_assuming_decimal"],
+                "iv_over_300pct_assuming_decimal": counts["candidate_iv_over_300pct_assuming_decimal"],
+                "removed_automatically": 0,
+            },
+            "notes": [
+                "Underlying dates are matched exactly by calendar date.",
+                "No forward fill or interpolation is performed.",
+                "If carry inputs are absent or incomplete, r=0 and q=0 are used explicitly.",
+                "Delta convention and vendor IV scale still require independent verification.",
+            ],
+        }
+        (reports / "underlying_data_qa.json").write_text(json.dumps(qa_report, ensure_ascii=False, indent=2), encoding="utf-8")
     pd.DataFrame(svi_rows).to_csv(reports / "svi_fit_diagnostics.csv", index=False)
     pd.DataFrame(ssvi_rows).to_csv(reports / "ssvi_fit_diagnostics.csv", index=False)
     (reports / "module3_summary.json").write_text(json.dumps(_json_safe(manifest), ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")

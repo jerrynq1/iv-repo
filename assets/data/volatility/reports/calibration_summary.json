@@ -1,13 +1,14 @@
 {
   "raw_svi_expiry_fits": 2698,
-  "raw_svi_fit_ok": 2513,
-  "raw_svi_fit_failed": 185,
-  "raw_svi_insufficient": 0,
+  "raw_svi_fit_ok": 2382,
+  "raw_svi_fit_failed": 136,
+  "raw_svi_insufficient": 180,
+  "raw_svi_butterfly_grid_pass": 1097,
+  "raw_svi_butterfly_grid_review": 1421,
   "ssvi_snapshots": 197,
   "ssvi_fit_ok": 197,
-  "ssvi_calendar_pass": 193,
-  "ssvi_butterfly_sufficient_pass": 134,
-  "raw_svi_butterfly_grid_pass": 1170,
-  "raw_svi_butterfly_grid_review": 1343,
-  "raw_svi_optimizer_failed": 185
+  "ssvi_calendar_pass": 197,
+  "ssvi_butterfly_sufficient_pass": 197,
+  "snapshots_with_calibration_screen": 197,
+  "total_fit_input_points": 85096
 }

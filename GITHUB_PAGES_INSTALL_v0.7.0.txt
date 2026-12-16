@@ -1,0 +1,35 @@
+QQQ HISTORICAL OPTIONS LAB — MODULE 03 v0.7.0
+GitHub Pages deployment package
+
+WHAT CHANGED
+- Raw SVI fitted curves and per-expiration fit diagnostics.
+- SVI residual plots in implied-volatility percentage points.
+- Snapshot-wide SSVI fitted 3D surface with market observations overlay.
+- Historical Raw SVI RMSE by expiration chart.
+- Carry assumptions used for this 2011 research run: r=0.0005 (0.05%), q=0.0094 (0.94%).
+- All 197 snapshot JSON shards were rebuilt with forward = spot * exp((r-q)*T).
+
+DEPLOY
+1. Extract this archive into the ROOT of the GitHub Pages repository.
+2. Allow overwrite of volatility.html and assets/ files included here.
+3. Do NOT delete or overwrite assets/data/options_chain/.
+4. Commit and push to the branch configured for GitHub Pages.
+5. Wait for deployment, then hard-refresh the page (Ctrl+Shift+R).
+
+FILES IN THIS PATCH
+- volatility.html
+- assets/css/volatility.css
+- assets/js/volatility.js
+- assets/data/volatility/ (manifest, 197 day shards, reports, QQQ OHLC CSV)
+
+INTERPRETATION NOTES
+- r and q are constant user-supplied 2011 approximations, not date-varying historical curves.
+- Vendor IV decimal convention and source Delta convention remain unverified.
+- FIT_OK means numerical optimizer convergence only. Butterfly/calendar diagnostics are separate grid checks and are not formal global proofs.
+- Raw SVI fits with failed optimizer convergence are retained as FIT_FAILED; no fabricated curve is drawn for those expirations.
+- SSVI fits are snapshot-wide and require sufficient expiry slices with observations on both sides of k=0.
+
+REBUILD CALIBRATION DATA LOCALLY (OPTIONAL)
+From repository root, install numpy, pandas, scipy, then run:
+  python scripts/build_calibration_v070.py
+This rebuilds the calibration fields in assets/data/volatility/days and refreshes the manifest/reports.
