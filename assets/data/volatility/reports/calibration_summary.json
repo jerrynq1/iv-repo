@@ -1,0 +1,32 @@
+{
+  "module_version": "0.7.0",
+  "snapshot_count": 197,
+  "underlying_matched_snapshots": 197,
+  "underlying_unmatched_snapshots": [],
+  "carry": {
+    "risk_free_rate": 0.0005,
+    "dividend_yield": 0.0094,
+    "status": "USER_SUPPLIED_APPROXIMATION"
+  },
+  "raw_svi": {
+    "fit_ok": 2612,
+    "fit_failed": 86,
+    "insufficient": 0
+  },
+  "ssvi": {
+    "fit_ok_snapshots": 197,
+    "fit_failed_snapshots": 0,
+    "insufficient_snapshots": 0,
+    "calendar_monotone_pass": 192,
+    "calendar_monotone_review": 5,
+    "butterfly_conditions_pass": 140,
+    "butterfly_conditions_review": 57
+  },
+  "important_limitations": [
+    "2011 carry values are user-supplied approximations applied uniformly to all snapshots.",
+    "Vendor IV decimal convention is assumed, not independently verified.",
+    "Source Delta convention remains unverified; Delta-based RR/BF are proxies.",
+    "Butterfly and calendar checks are numerical diagnostics over finite grids, not global proofs.",
+    "Fits use stored vendor IV observations, not independently repriced option mids."
+  ]
+}
