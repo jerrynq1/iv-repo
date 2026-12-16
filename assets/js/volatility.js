@@ -29,9 +29,12 @@
       const d=document.createElement('div'); d.className='fit-empty'; d.textContent='SVI/SSVI is not run. This is intentional; strike is not a substitute for forward moneyness.'; root.appendChild(d); return;
     }
     const hasAny = fitted || ssvi?.status === 'FIT_OK';
-    $('fit-status').textContent = hasAny ? 'FIT REPORT AVAILABLE' : 'REVIEW / INSUFFICIENT DATA';
+    const staged = expiry?.svi?.status?.startsWith('PENDING') || ssvi?.status?.startsWith('PENDING');
+    $('fit-status').textContent = hasAny ? 'FIT REPORT AVAILABLE' : (staged ? 'CALIBRATION STAGED' : 'REVIEW / INSUFFICIENT DATA');
     $('fit-status').className = `status ${hasAny?'warn':'pending'}`;
-    $('fit-message').textContent = 'Fit outputs are diagnostics on this snapshot. Review optimizer status, fit error, butterfly grid and SSVI calendar checks before interpretation.';
+    $('fit-message').textContent = staged
+      ? 'Input data and forward-moneyness preparation are available. Raw SVI is scheduled for v0.7.0 and SSVI for v0.8.0; no fit is claimed in this data-QA release.'
+      : 'Fit outputs are diagnostics on this snapshot. Review optimizer status, fit error, butterfly grid and SSVI calendar checks before interpretation.';
     const cards=[];
     if (fitted) cards.push({title:'RAW SVI · SELECTED EXPIRY', text:`RMSE total variance: ${fitted.rmse_total_variance?.toExponential(3) ?? '—'}\nMin g(k): ${Number(fitted.min_butterfly_g_grid).toFixed(5)}\nWing slope: ${Number(fitted.wing_slope_b_1plus_absrho).toFixed(4)}\nGrid diagnostic: ${fitted.arbitrage_grid_status}`});
     else cards.push({title:'RAW SVI · SELECTED EXPIRY', text:expiry?.svi?.status || 'No fit for selected expiration.'});
@@ -47,14 +50,19 @@
     for (const [key,label] of [['C','Calls'],['P','Puts']]) {
       if (side !== 'BOTH' && side !== key) continue;
       const pts=expiry.smile?.[key] || [];
-      traces.push({type:'scatter',mode:'markers',name:label,x:pts.map(p=>p.strike),y:pts.map(p=>p.iv_pct),
+      const useMoneyness = dayPayload.surface_axis === 'log_forward_moneyness' && pts.some(p=>p.log_moneyness!=null);
+      traces.push({type:'scatter',mode:'markers',name:label,x:pts.map(p=>useMoneyness?p.log_moneyness:p.strike),y:pts.map(p=>p.iv_pct),
         customdata:pts.map(p=>[p.delta,p.volume,p.open_interest,p.spread_pct_mid,p.review_flag]),
         marker:{size:6,opacity:.78},
-        hovertemplate:'Strike %{x}<br>IV %{y:.2f}%<br>Delta %{customdata[0]}<br>Volume %{customdata[1]}<br>OI %{customdata[2]}<br>Spread % mid %{customdata[3]}<br>Review flag %{customdata[4]}<extra>%{fullData.name}</extra>'});
+        hovertemplate:`${useMoneyness?'ln(K/F)':'Strike'} %{x}<br>IV %{y:.2f}%<br>Delta %{customdata[0]}<br>Volume %{customdata[1]}<br>OI %{customdata[2]}<br>Spread % mid %{customdata[3]}<br>Review flag %{customdata[4]}<extra>%{fullData.name}</extra>`});
     }
-    Plotly.react('smile-chart',traces,plotLayout('', 'Strike ($)', 'Implied volatility (%)'),{responsive:true,displaylogo:false});
-    $('smile-meta').textContent=`${expiry.expiration} · ${expiry.dte} DTE · ${fmt(expiry.candidate_count)} rows · RR25 proxy ${expiry.rr25_source_delta_proxy_pp==null?'—':Number(expiry.rr25_source_delta_proxy_pp).toFixed(2)+'pp'}`;
+    const useMoneyness = dayPayload.surface_axis === 'log_forward_moneyness';
+    Plotly.react('smile-chart',traces,plotLayout('', useMoneyness ? 'Log-forward-moneyness · ln(K/F)' : 'Strike ($)', 'Implied volatility (%)'),{responsive:true,displaylogo:false});
+    const rr25 = expiry.rr25_call_minus_put_source_delta_proxy_pp ?? null;
+    $('smile-meta').textContent=`${expiry.expiration} · ${expiry.dte} DTE · ${fmt(expiry.candidate_count)} rows · RR25 C−P ${rr25==null?'—':Number(rr25).toFixed(2)+'pp'}`;
     $('metric-atm').textContent=pct(expiry.atm_iv_delta_proxy_pct);
+    $('metric-rr25').textContent=rr25==null?'—':`${Number(rr25).toFixed(2)} pp`;
+    $('metric-bf25').textContent=expiry.bf25_source_delta_proxy_pp==null?'—':`${Number(expiry.bf25_source_delta_proxy_pp).toFixed(2)} pp`;
     renderFits(expiry);
   }
   function renderDay() {
@@ -65,10 +73,14 @@
     $('metric-candidates').textContent=fmt(dayPayload.candidate_count);
     $('metric-expiries').textContent=fmt(expiries.length);
     const mode=dayPayload.surface_axis === 'log_forward_moneyness';
-    $('metric-forward').textContent=mode?'Spot/forward joined':'Not matched';
+    const firstForward = (dayPayload.surface_points || []).find(p=>p.forward!=null)?.forward;
+    const spotClose = dayPayload.underlying?.close;
+    $('metric-forward').textContent=mode
+      ? `$${Number(spotClose).toFixed(2)} / $${Number(firstForward).toFixed(2)}`
+      : 'Not matched';
     $('surface-axis-label').textContent=mode?'LOG-FORWARD-MONEYNESS × DTE':'STRIKE × DTE';
     $('method-warning').querySelector('p').textContent=mode
-      ? 'Forward moneyness is built from date-matched QQQ close and the supplied/assumed continuously compounded rates and dividend yield. Review the rate/yield assumptions before treating the surface as calibrated.'
+      ? `QQQ OHLC matched by exact date. Carry status: ${manifest.method.carry_status || 'NOT REPORTED'}. ${manifest.method.rate_dividend_note || 'Review carry assumptions before interpreting fitted outputs.'} Source Delta convention is still unverified.`
       : 'Without a synchronized QQQ underlying series, the 3D view uses Strike × DTE × IV and the ATM measure is only a source-Delta-near-0.50 proxy. SVI/SSVI calibration remains disabled.';
     const term=expiries.filter(e=>e.atm_iv_delta_proxy_pct!=null).sort((a,b)=>a.dte-b.dte);
     Plotly.react('term-chart',[{type:'scatter',mode:'lines+markers',name:'Combined ATM proxy',x:term.map(e=>e.dte),y:term.map(e=>e.atm_iv_delta_proxy_pct),marker:{size:7}},
@@ -87,6 +99,7 @@
     $('load-message').textContent=`Loading ${entry.file}…`;
     const res=await fetch(BASE+entry.file,{cache:'no-cache'}); if(!res.ok) throw new Error(`HTTP ${res.status} loading ${entry.file}`);
     dayPayload=await res.json(); renderDay();
+    status(`DATA READY · ${manifest.dataset.date_min} → ${manifest.dataset.date_max}`,'pass');
   }
   async function init() {
     try {
@@ -95,7 +108,9 @@
       manifest=await res.json();
       const dates=$('snapshot-date'); dates.replaceChildren();
       manifest.days.forEach(d=>{const o=document.createElement('option');o.value=d.date;o.textContent=`${d.date} · ${fmt(d.candidate_count)} rows`;dates.appendChild(o);});
+      const coverage = manifest.method?.underlying_coverage_pct;
       status(`DATA READY · ${manifest.dataset.date_min} → ${manifest.dataset.date_max}`,'pass');
+      if (coverage != null && coverage < 100) $('load-message').textContent = `Underlying matched ${coverage.toFixed(1)}% of snapshots. Unmatched dates remain unfilled.`;
       $('load-message').textContent=`${fmt(manifest.dataset.candidate_rows)} candidate rows · ${manifest.dataset.snapshot_count} snapshots · IV scaling ${manifest.method.iv_scale}.`;
       $('snapshot-date').value=manifest.dataset.date_max;
       $('snapshot-date').addEventListener('change',e=>loadDate(e.target.value).catch(err=>$('load-message').textContent=err.message));
