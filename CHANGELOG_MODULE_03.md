@@ -17,3 +17,11 @@
 - Masked SSVI surface cells outside observed calibration support for each expiry.
 - Regenerated manifest checksums, calibration reports, and v1.0.1 release QA.
 - Preserved existing 3D interaction controls.
+
+
+## v1.0.2 — Surface coverage and expiry QA
+
+- Restored full SSVI fitted grid with observed-support metadata; extrapolated regions are disclosed.
+- Kept all positive finite market IV observations visible, separating calibration-screen points from review/out-of-screen points.
+- Clarified Term Structure ATM proxy labels and hover counts.
+- Added RR25/BF25 availability reasons and expiry-level calibration report with CSV export.

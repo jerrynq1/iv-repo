@@ -25,3 +25,8 @@ The manifest carries per-file sizes and SHA-256 digests. The frontend loads one 
 ## Important
 
 The exported JSON contains a selected representation of the market data. Before committing or publishing it to a public GitHub Pages site, check that the data vendor's terms allow redistribution. The repository may be private while the published Pages site is still publicly accessible.
+
+
+### Module 3 v1.0.2
+
+See `MODULE_03_V1.0.2_RELEASE_NOTES.md` for the full SSVI surface coverage policy, Term Structure definitions, 25D availability notes, and expiry-level calibration report.

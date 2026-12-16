@@ -363,7 +363,10 @@ def run_volatility_pipeline(
             "expirations": expiries_payload,
             "surface_points": [
                 {"strike": _json_safe(r.strike), "dte": int(r.dte_calendar), "iv_pct": _json_safe(r.iv_pct),
-                 "right": str(r.right), "log_moneyness": _json_safe(getattr(r, "log_moneyness", np.nan))}
+                 "right": str(r.right), "log_moneyness": _json_safe(getattr(r, "log_moneyness", np.nan)),
+                 "spread_pct_mid": _json_safe(getattr(r, "spread_pct_mid_calc", None)),
+                 "review_flag": bool(getattr(r, "has_any_review_flag", False)),
+                 "delta": _json_safe(getattr(r, "delta", None))}
                 for r in day.itertuples(index=False)
             ],
             "ssvi": ssvi_fit,

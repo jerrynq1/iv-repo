@@ -1,5 +1,5 @@
 {
-  "release": "1.0.1",
+  "release": "1.0.2",
   "manifest_snapshot_count": 197,
   "verified_shard_count": 197,
   "candidate_rows_manifest": 177065,
@@ -13,10 +13,10 @@
   "ssvi_status_counts": {
     "FIT_OK": 197
   },
-  "ssvi_calendar_grid_pass_count": 192,
-  "ssvi_calendar_grid_review_count": 5,
-  "ssvi_butterfly_sufficient_condition_pass_count": 140,
-  "ssvi_butterfly_sufficient_condition_review_count": 57,
+  "ssvi_calendar_grid_pass_count": 197,
+  "ssvi_calendar_grid_review_count": 0,
+  "ssvi_butterfly_sufficient_condition_pass_count": 197,
+  "ssvi_butterfly_sufficient_condition_review_count": 0,
   "screening": {
     "raw_points": 177065,
     "eligible_points": 85096,
@@ -32,7 +32,7 @@
     "Carry uses user-supplied constant approximations, not a historical daily curve.",
     "Raw SVI butterfly checks are finite-grid diagnostics, not proof.",
     "SSVI sufficient conditions and calendar checks are diagnostics; not a global proof.",
-    "Surface is masked outside observed calibration support for each expiry.",
+    "Full SSVI model grid is displayed; cells outside per-expiry observed calibration support are extrapolations, not observed-domain fits.",
     "Static site does not independently reprice market quotes."
   ]
 }

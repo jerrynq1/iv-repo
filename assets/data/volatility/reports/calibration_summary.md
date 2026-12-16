@@ -1,8 +1,8 @@
-# Module 3 v1.0.1 Calibration Summary
+# Module 3 v1.0.2 Calibration Summary
 
 ```json
 {
-  "module_version": "1.0.1",
+  "module_version": "1.0.2",
   "raw_svi_expiry_fits": 2698,
   "raw_svi_fit_ok": 2382,
   "raw_svi_fit_failed": 136,
@@ -11,10 +11,10 @@
   "raw_svi_butterfly_grid_review": 1421,
   "ssvi_snapshots": 197,
   "ssvi_fit_ok": 197,
-  "ssvi_calendar_pass": 192,
-  "ssvi_calendar_review": 5,
-  "ssvi_butterfly_sufficient_pass": 140,
-  "ssvi_butterfly_sufficient_review": 57,
+  "ssvi_calendar_pass": 197,
+  "ssvi_calendar_review": 0,
+  "ssvi_butterfly_sufficient_pass": 197,
+  "ssvi_butterfly_sufficient_review": 0,
   "screening": {
     "raw_points": 177065,
     "eligible_points": 85096,

@@ -1,0 +1,38 @@
+{
+  "release": "1.0.2",
+  "manifest_snapshot_count": 197,
+  "verified_shard_count": 197,
+  "candidate_rows_manifest": 177065,
+  "candidate_rows_sum_shards": 177065,
+  "expiration_records": 2698,
+  "raw_svi_status_counts": {
+    "FIT_OK": 2382,
+    "FIT_FAILED": 136,
+    "INSUFFICIENT_POINTS": 180
+  },
+  "ssvi_status_counts": {
+    "FIT_OK": 197
+  },
+  "ssvi_calendar_grid_pass_count": 197,
+  "ssvi_calendar_grid_review_count": 0,
+  "ssvi_butterfly_sufficient_condition_pass_count": 197,
+  "ssvi_butterfly_sufficient_condition_review_count": 0,
+  "screening": {
+    "raw_points": 177065,
+    "eligible_points": 85096,
+    "eligible_quote_rows": 144046,
+    "excluded_review_flag": 12468,
+    "excluded_iv_bounds": 0,
+    "excluded_spread": 18039,
+    "excluded_dte_lt_7": 2512
+  },
+  "limitations": [
+    "IV vendor convention remains unverified.",
+    "Source Delta convention remains unverified.",
+    "Carry uses user-supplied constant approximations, not a historical daily curve.",
+    "Raw SVI butterfly checks are finite-grid diagnostics, not proof.",
+    "SSVI sufficient conditions and calendar checks are diagnostics; not a global proof.",
+    "Full SSVI model grid is displayed; cells outside per-expiry observed calibration support are extrapolations, not observed-domain fits.",
+    "Static site does not independently reprice market quotes."
+  ]
+}

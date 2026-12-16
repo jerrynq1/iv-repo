@@ -14,6 +14,36 @@
     legend:{orientation:'h',y:1.12,x:0}
   });
   function status(text, kind='pending') { $('data-status').textContent = text; $('data-status').className = `status ${kind}`; }
+  const validIv = p => p && p.iv_pct != null && Number.isFinite(Number(p.iv_pct)) && Number(p.iv_pct) > 0;
+  function deltaBandCount(expiry, side) {
+    const rows=(expiry?.smile?.[side]||[]).filter(p=>validIv(p)&&p.delta!=null&&Number.isFinite(Number(p.delta)));
+    return rows.filter(p=>Math.abs(Math.abs(Number(p.delta))-.50)<=.10).length;
+  }
+  function hasDeltaBracket(expiry, side, target) {
+    const ds=(expiry?.smile?.[side]||[]).filter(p=>validIv(p)&&p.delta!=null&&Number.isFinite(Number(p.delta))).map(p=>Number(p.delta)).sort((a,b)=>a-b);
+    return ds.some((v,i)=>i>0&&ds[i-1]<=target&&v>=target);
+  }
+  function metricAvailability(expiry, kind) {
+    const value=kind==='rr25'?expiry.rr25_call_minus_put_source_delta_proxy_pp:expiry.bf25_source_delta_proxy_pp;
+    if(value!=null&&Number.isFinite(Number(value))) return 'Source-Delta proxy · convention unverified';
+    const c=hasDeltaBracket(expiry,'C',.25), p=hasDeltaBracket(expiry,'P',-.25);
+    return c&&p?'N/A · metric unavailable in export':'N/A · no valid 25Δ interpolation bracket';
+  }
+  function renderCalibrationReport(expiries) {
+    const body=$('calibration-report-body'); if(!body)return; body.replaceChildren();
+    const rows=[];
+    for(const e of expiries||[]){
+      const f=e.svi||{}, support=(dayPayload?.ssvi?.surface?.support_by_expiry||[]).find(x=>Number(x.dte)===Number(e.dte));
+      const status=f.status||'NOT_RUN', arb=f.arbitrage_grid_status||'NOT_CHECKED';
+      const ksupport=support?.status==='OBSERVED_SUPPORT'?`${Number(support.k_min).toFixed(3)} to ${Number(support.k_max).toFixed(3)} (${support.n_strikes} strikes)`:'No support metadata';
+      const row={expiration:e.expiration,dte:e.dte,n:f.n_points??0,status,rmse:f.rmse_iv_pp??null,mae:f.mae_iv_pp??null,butterfly:arb,support:ksupport}; rows.push(row);
+      const tr=document.createElement('tr');
+      const vals=[row.expiration,row.dte,row.n,row.status,row.rmse==null?'—':Number(row.rmse).toFixed(3),row.mae==null?'—':Number(row.mae).toFixed(3),row.butterfly,row.support];
+      vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v; if(i===3)td.className=status==='FIT_OK'?'status-pass':status==='FIT_FAILED'?'status-fail':'status-review'; if(i===6)td.className=String(arb).includes('PASS')?'status-pass':String(arb).includes('REVIEW')?'status-review':''; tr.appendChild(td);}); body.appendChild(tr);
+    }
+    $('calibration-report-note').textContent=`${rows.length} expirations · selected snapshot ${dayPayload?.date||'—'}. RMSE/MAE are measured in IV percentage points on screened calibration observations. Observed k support is separate from the full SSVI model grid; outside support is extrapolation.`;
+    $('calibration-export-csv').onclick=()=>{const cols=['expiration','dte','n','status','rmse_iv_pp','mae_iv_pp','butterfly_diagnostic','observed_k_support'];const esc=v=>v==null?'':/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v);const csv=[cols.join(','),...rows.map(r=>[r.expiration,r.dte,r.n,r.status,r.rmse,r.mae,r.butterfly,r.support].map(esc).join(','))].join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`QQQ_Module_03_Calibration_${dayPayload.date}.csv`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);};
+  }
   function noPlot(id, message) {
     const el = $(id); if (!el) return;
     if (window.Plotly) Plotly.purge(el);
@@ -58,8 +88,15 @@
     $('ssvi-meta').textContent=ssvi.status==='FIT_OK'?`${ssvi.usable_expiries} expiries · ρ ${Number(ssvi.rho).toFixed(3)} · η ${Number(ssvi.eta).toFixed(3)} · γ ${Number(ssvi.gamma).toFixed(3)}`:(ssvi.status||'NOT RUN');
     if(surf?.iv_pct_by_T?.length){
       const x=surf.T.map(()=>surf.k); const y=surf.dte.map(d=>surf.k.map(()=>d));
-      const market=(dayPayload.surface_points||[]).filter(p=>p.log_moneyness!=null&&p.iv_pct!=null);
-      const traces=[{type:'surface',name:'SSVI fitted surface',x,y,z:surf.iv_pct_by_T,colorscale:'Viridis',opacity:.78,showscale:true,hovertemplate:'k %{x:.3f}<br>DTE %{y:.1f}<br>Fitted IV %{z:.2f}%<extra>SSVI</extra>'},{type:'scatter3d',mode:'markers',name:'Market observations',x:market.map(p=>p.log_moneyness),y:market.map(p=>p.dte),z:market.map(p=>p.iv_pct),marker:{size:2,color:'#f39a45',opacity:.35},hovertemplate:'k %{x:.3f}<br>DTE %{y}<br>Market IV %{z:.2f}%<extra></extra>'}];
+      const market=(dayPayload.surface_points||[]).filter(p=>p.log_moneyness!=null&&validIv(p)&&Number.isFinite(Number(p.dte)));
+      const support=(surf.support_by_expiry||[]);
+      const supportFor=d=>support.find(x=>Math.abs(Number(x.dte)-Number(d))<.51);
+      const inScreen=p=>Number(p.dte)>=7&&Number(p.iv_pct)>=3&&Number(p.iv_pct)<=200&&p.review_flag!==true&&p.spread_pct_mid!=null&&Number.isFinite(Number(p.spread_pct_mid))&&Number(p.spread_pct_mid)<=.25;
+      const supported=market.filter(inScreen),review=market.filter(p=>!inScreen(p));
+      const supportLabel=p=>{const r=supportFor(p.dte);return r?.status==='OBSERVED_SUPPORT'&&Number(p.log_moneyness)>=Number(r.k_min)&&Number(p.log_moneyness)<=Number(r.k_max)?'inside observed k-support':'outside observed k-support / extrapolation';};
+      const traces=[{type:'surface',name:'SSVI fitted surface · full grid',x,y,z:surf.iv_pct_by_T,colorscale:'Viridis',opacity:.78,showscale:true,hovertemplate:'k %{x:.3f}<br>DTE %{y:.1f}<br>Fitted IV %{z:.2f}%<extra>SSVI model</extra>'},
+        {type:'scatter3d',mode:'markers',name:'Market observations · calibration screen',x:supported.map(p=>p.log_moneyness),y:supported.map(p=>p.dte),z:supported.map(p=>p.iv_pct),marker:{size:3,color:'#f39a45',opacity:.58},customdata:supported.map(supportLabel),hovertemplate:'k %{x:.3f}<br>DTE %{y:.1f}<br>Market IV %{z:.2f}%<br>%{customdata}<extra>Screened market observation</extra>'},
+        {type:'scatter3d',mode:'markers',name:'Market observations · review / outside screen',x:review.map(p=>p.log_moneyness),y:review.map(p=>p.dte),z:review.map(p=>p.iv_pct),marker:{size:4,color:'#ff5c8a',opacity:.82,symbol:'diamond'},customdata:review.map(p=>`${supportLabel(p)} · review flag ${p.review_flag===true?'yes':'no'} · spread/mid ${p.spread_pct_mid==null?'n/a':Number(p.spread_pct_mid).toFixed(3)}`),hovertemplate:'k %{x:.3f}<br>DTE %{y:.1f}<br>Market IV %{z:.2f}%<br>%{customdata}<extra>Review / outside calibration screen</extra>'}];
       renderPlot('ssvi-surface-chart',traces,{paper_bgcolor:'rgba(0,0,0,0)',font:{color:'#a9bdd0',family:'DM Mono, monospace',size:10},margin:{l:0,r:0,t:8,b:0},scene:{xaxis:{title:'Log-forward-moneyness · k',gridcolor:'#1b3045'},yaxis:{title:'DTE',gridcolor:'#1b3045'},zaxis:{title:'Implied volatility (%)',gridcolor:'#1b3045'},bgcolor:'rgba(5,12,21,.25)'},legend:{orientation:'h',y:1.02,x:0}});
     }else noPlot('ssvi-surface-chart',`SSVI surface unavailable: ${ssvi.status||'NO_FIT'}`);
     const history=(dayPayload.expirations||[]).filter(e=>e.svi?.status==='FIT_OK').sort((a,b)=>a.dte-b.dte);
@@ -89,6 +126,9 @@
     $('metric-atm').textContent=pct(expiry.atm_iv_delta_proxy_pct);
     $('metric-rr25').textContent=rr25==null?'—':`${Number(rr25).toFixed(2)} pp`;
     $('metric-bf25').textContent=expiry.bf25_source_delta_proxy_pp==null?'—':`${Number(expiry.bf25_source_delta_proxy_pp).toFixed(2)} pp`;
+    $('metric-rr25-status').textContent=metricAvailability(expiry,'rr25');
+    $('metric-bf25-status').textContent=metricAvailability(expiry,'bf25');
+    renderCalibrationReport(dayPayload.expirations);
     renderFits(expiry);
   }
   function renderDay() {
@@ -109,9 +149,8 @@
       ? `QQQ OHLC matched by exact date. Carry status: ${manifest.method.carry_status || 'NOT REPORTED'}. ${manifest.method.rate_dividend_note || 'Review carry assumptions before interpreting fitted outputs.'} Source Delta convention is still unverified.`
       : 'No exact-date QQQ underlying close is available for this snapshot. Forward-moneyness calibration is skipped rather than substituting strike for log-forward-moneyness.';
     const term=expiries.filter(e=>e.atm_iv_delta_proxy_pct!=null).sort((a,b)=>a.dte-b.dte);
-    renderPlot('term-chart',[{type:'scatter',mode:'lines+markers',name:'Combined ATM proxy',x:term.map(e=>e.dte),y:term.map(e=>e.atm_iv_delta_proxy_pct),marker:{size:7}},
-      {type:'scatter',mode:'lines+markers',name:'Call Δ≈+0.50',x:term.filter(e=>e.call_atm_iv_delta_proxy_pct!=null).map(e=>e.dte),y:term.filter(e=>e.call_atm_iv_delta_proxy_pct!=null).map(e=>e.call_atm_iv_delta_proxy_pct),marker:{size:5}},
-      {type:'scatter',mode:'lines+markers',name:'Put Δ≈−0.50',x:term.filter(e=>e.put_atm_iv_delta_proxy_pct!=null).map(e=>e.dte),y:term.filter(e=>e.put_atm_iv_delta_proxy_pct!=null).map(e=>e.put_atm_iv_delta_proxy_pct),marker:{size:5}}],plotLayout('', 'Calendar DTE', 'IV proxy (%)'),{responsive:true,displaylogo:false});
+    const termTrace=(field,name,side)=>{const rows=term.filter(e=>e[field]!=null);return {type:'scatter',mode:'lines+markers',connectgaps:false,name,x:rows.map(e=>e.dte),y:rows.map(e=>e[field]),customdata:rows.map(e=>[e.expiration,side==='BOTH'?deltaBandCount(e,'C')+deltaBandCount(e,'P'):deltaBandCount(e,side)]),marker:{size:6},hovertemplate:'%{customdata[0]}<br>DTE %{x}<br>IV %{y:.2f}%<br>Valid observations in ±0.10 Delta band: %{customdata[1]}<extra>'+name+'</extra>'};};
+    renderPlot('term-chart',[termTrace('atm_iv_delta_proxy_pct','Combined ATM proxy','BOTH'),termTrace('call_atm_iv_delta_proxy_pct','Call +0.50 Delta proxy','C'),termTrace('put_atm_iv_delta_proxy_pct','Put −0.50 Delta proxy','P')],plotLayout('', 'Calendar DTE', 'IV proxy (%)'),{responsive:true,displaylogo:false});
     const points=dayPayload.surface_points || [];
     const x=points.map(p=>mode?p.log_moneyness:p.strike);
     const valid=points.filter(p=>(mode?Number.isFinite(Number(p.log_moneyness)):Number.isFinite(Number(p.strike)))&&Number.isFinite(Number(p.iv_pct))&&Number(p.iv_pct)>0&&Number(p.dte)>0);

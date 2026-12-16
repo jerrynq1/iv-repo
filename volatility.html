@@ -36,8 +36,8 @@
       <div class="metric"><span>EXPIRATIONS</span><strong id="metric-expiries">—</strong></div>
       <div class="metric"><span>ATM IV PROXY</span><strong id="metric-atm">—</strong></div>
       <div class="metric"><span>QQQ CLOSE / FORWARD</span><strong id="metric-forward">Not matched</strong></div>
-      <div class="metric"><span>25Δ RISK REVERSAL</span><strong id="metric-rr25">—</strong></div>
-      <div class="metric"><span>25Δ BUTTERFLY</span><strong id="metric-bf25">—</strong></div>
+      <div class="metric"><span>25Δ RISK REVERSAL</span><strong id="metric-rr25">—</strong><small id="metric-rr25-status" class="metric-note">—</small></div>
+      <div class="metric"><span>25Δ BUTTERFLY</span><strong id="metric-bf25">—</strong><small id="metric-bf25-status" class="metric-note">—</small></div>
     </section>
 
     <section id="method-warning" class="method-warning">
@@ -54,7 +54,7 @@
       <article class="panel chart-panel">
         <div class="chart-heading"><div><div class="eyebrow">MATURITY STRUCTURE</div><h2>Term Structure</h2></div><span class="chart-meta">DELTA ATM PROXY</span></div>
         <div id="term-chart" class="chart-box"><p class="muted">Waiting for Module 3 export.</p></div>
-        <p class="chart-note">Median IV for observations with |abs(source Delta) − 0.50| ≤ 0.10. This is a proxy, not spot-derived ATM IV.</p>
+        <p class="chart-note">ATM proxy: median IV of valid observations with ||source Delta| − 0.50| ≤ 0.10, shown separately for Calls, Puts and combined. This is not independently repriced forward ATM IV. Hover points to inspect observation counts.</p>
       </article>
       <article class="panel chart-panel wide-chart">
         <div class="chart-heading"><div><div class="eyebrow">THREE-DIMENSIONAL VIEW</div><h2>Volatility Structure</h2></div><span id="surface-axis-label" class="chart-meta">STRIKE × DTE</span></div>
@@ -79,7 +79,7 @@
         <article class="panel chart-panel wide-chart">
           <div class="chart-heading"><div><div class="eyebrow">SSVI · SNAPSHOT-WIDE</div><h2>Calibrated volatility surface</h2></div><span id="ssvi-meta" class="chart-meta">—</span></div>
           <div id="ssvi-surface-chart" class="surface-box calibration-surface"><p class="muted">Waiting for SSVI surface.</p></div>
-          <p class="chart-note">Continuous fitted SSVI surface across calibrated expirations. Market observations are overlaid as scatter points; the fit remains subject to grid diagnostics.</p>
+          <p class="chart-note">Full fitted SSVI grid is retained, including extrapolated wings. Orange markers show observations within the calibration screen; pink markers retain review-flagged or out-of-screen market observations (including unusually high IV). The SSVI fit does not use those review points. Per-expiry observed k-support is reported in the calibration table.</p>
         </article>
         <article class="panel chart-panel wide-chart">
           <div class="chart-heading"><div><div class="eyebrow">HISTORICAL CALIBRATION</div><h2>Raw SVI error by expiration</h2></div><span class="chart-meta">RMSE · IV PP</span></div>
@@ -94,20 +94,26 @@
       <div id="fit-results" class="fit-results"><div class="fit-empty">No calibration report available.</div></div>
     </section>
 
+    <section class="panel calibration-report-panel">
+      <div class="section-head"><div><div class="eyebrow">P1.3 · EXPIRY-LEVEL QA</div><h2>Calibration report by expiration</h2></div><button type="button" id="calibration-export-csv" class="v10-button">EXPORT CALIBRATION CSV</button></div>
+      <p id="calibration-report-note" class="muted small">Per-expiration fit quality and diagnostic status for the selected snapshot. RMSE/MAE are IV percentage points; missing values remain unavailable.</p>
+      <div class="table-scroll"><table class="calibration-table"><thead><tr><th>Expiration</th><th>DTE</th><th>N</th><th>Fit</th><th>RMSE IV pp</th><th>MAE IV pp</th><th>Butterfly</th><th>Observed k support</th></tr></thead><tbody id="calibration-report-body"><tr><td colspan="8">Waiting for snapshot data.</td></tr></tbody></table></div>
+    </section>
+
     <section class="panel method-panel">
       <div class="eyebrow">RESEARCH CONVENTIONS</div><h2>What this module does — and does not — claim</h2>
       <ul>
         <li>Uses audited rows with positive, non-crossed, two-sided Bid/Ask and positive DTE; OI = 0 and Volume = 0 are retained.</li>
         <li>IV scaling is explicit in the notebook. The current decimal assumption (0.25 = 25%) is not independently verified against vendor documentation.</li>
         <li>QQQ OHLC is joined by exact snapshot date. No forward fill or interpolation is performed. For this 2011 research run, r = 0.05% and q = 0.94% are user-supplied constant approximations; F = S·exp((r−q)T). They are not a date-varying historical curve.</li>
-        <li>25Δ RR is displayed as Call IV − Put IV using source Delta bands; Delta convention remains unverified until independently confirmed.</li>
+        <li>25Δ RR is displayed as Call IV − Put IV using source Delta bands only when both wings support the interpolation. Delta convention remains unverified; these are source-Delta proxies, not verified market-standard 25-delta metrics.</li>
         <li>Quote structure does not prove quote freshness or executable liquidity; mark-outside-quote and extreme-IV observations remain review flags.</li>
         <li>SVI/SSVI fits stored vendor IV observations, not independently repriced mid quotes. Grid-based arbitrage diagnostics are not a formal global proof.</li>
       </ul>
     </section>
 
 <section class="panel v09-panel" id="surface-analytics">
- <div class="section-head"><div><div class="eyebrow">MODULE 03 · V1.0.0</div><h2>Surface Analytics</h2></div><span class="status pass">HISTORICAL REPLAY</span></div>
+ <div class="section-head"><div><div class="eyebrow">MODULE 03 · V1.0.2</div><h2>Surface Analytics</h2></div><span class="status pass">HISTORICAL REPLAY</span></div>
  <p class="muted small">Complete historical analytics and snapshot comparison. Measures remain source-Delta proxies where noted; missing observations are never interpolated or forward-filled.</p>
  <div class="v09-controls"><label>COMPARE SNAPSHOT A<select id="v09-date-a"></select></label><label>COMPARE SNAPSHOT B<select id="v09-date-b"></select></label></div>
  <div class="v09-metrics" id="v09-compare-metrics"></div><div class="v10-actions"><span id="v10-regime-label" class="chart-meta">REGIME: —</span><button type="button" id="v10-export-csv" class="v10-button">EXPORT HISTORY CSV</button></div>
