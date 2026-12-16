@@ -8,11 +8,15 @@
   "matched_snapshot_dates": 197,
   "unmatched_snapshot_dates": [],
   "coverage_pct": 100.0,
-  "carry_status": "ZERO_CARRY_ASSUMPTION",
+  "carry_status": "USER_SUPPLIED_APPROXIMATION",
   "notes": [
-    "Underlying dates are matched exactly by calendar date.",
-    "No forward fill or interpolation is performed.",
-    "If carry inputs are absent, F=S is used under an explicit zero-carry assumption.",
-    "SVI/SSVI outputs are exploratory until rate/dividend inputs and vendor conventions are independently validated."
-  ]
+    "Underlying dates are matched exactly by calendar date; no forward fill or interpolation is performed.",
+    "Carry inputs are user-supplied constant 2011 research approximations: r=0.0005 and q=0.0094, continuously compounded annual decimals.",
+    "These carry inputs are not a date-varying historical curve and are not independently sourced/verified.",
+    "SVI/SSVI outputs remain exploratory while vendor IV scale/convention and source Delta convention are not independently verified."
+  ],
+  "risk_free_rate_annual_decimal": 0.0005,
+  "risk_free_rate_pct": 0.05,
+  "dividend_yield_annual_decimal": 0.0094,
+  "dividend_yield_pct": 0.94
 }
