@@ -28,14 +28,16 @@
         <label>EXPIRATION<select id="expiration-select"><option value="">Select snapshot first</option></select></label>
         <label>SMILE SIDE<select id="right-select"><option value="BOTH">Call + Put</option><option value="C">Call</option><option value="P">Put</option></select></label>
       </div>
-      <p id="load-message" class="muted small">Run notebooks/02_volatility_surface.ipynb to create the Module 3 data bundle.</p>
+      <p id="load-message" class="muted small">Connecting to Module 3 data bundle…</p>
     </section>
 
     <section class="vol-metrics" id="vol-metrics">
       <div class="metric"><span>CANDIDATE QUOTES</span><strong id="metric-candidates">—</strong></div>
       <div class="metric"><span>EXPIRATIONS</span><strong id="metric-expiries">—</strong></div>
       <div class="metric"><span>ATM IV PROXY</span><strong id="metric-atm">—</strong></div>
-      <div class="metric"><span>UNDERLYING / FORWARD</span><strong id="metric-forward">Not supplied</strong></div>
+      <div class="metric"><span>QQQ CLOSE / FORWARD</span><strong id="metric-forward">Not matched</strong></div>
+      <div class="metric"><span>25Δ RISK REVERSAL</span><strong id="metric-rr25">—</strong></div>
+      <div class="metric"><span>25Δ BUTTERFLY</span><strong id="metric-bf25">—</strong></div>
     </section>
 
     <section id="method-warning" class="method-warning">
@@ -72,6 +74,8 @@
       <ul>
         <li>Uses audited rows with positive, non-crossed, two-sided Bid/Ask and positive DTE; OI = 0 and Volume = 0 are retained.</li>
         <li>IV scaling is explicit in the notebook. The current decimal assumption (0.25 = 25%) is not independently verified against vendor documentation.</li>
+        <li>QQQ OHLC is joined by exact snapshot date. No forward fill or interpolation is performed. If risk-free rate and dividend yield are absent, F = S is a zero-carry spot proxy, not a verified forward.</li>
+        <li>25Δ RR is displayed as Call IV − Put IV using source Delta bands; Delta convention remains unverified until independently confirmed.</li>
         <li>Quote structure does not prove quote freshness or executable liquidity; mark-outside-quote and extreme-IV observations remain review flags.</li>
         <li>SVI/SSVI fits stored vendor IV observations, not independently repriced mid quotes. Grid-based arbitrage diagnostics are not a formal global proof.</li>
       </ul>
