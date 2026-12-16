@@ -1,0 +1,1096 @@
+{
+  "report_version": "0.2.0",
+  "status": "completed",
+  "overall_status": "WARN",
+  "source": {
+    "file_name": "QQQ_eod_chain_2011.parquet",
+    "file_size_bytes": 4721540,
+    "sha256": "4c6ec5ddd562fef956fc95e78ab3dc5faf4b9662f9d00660850a24ef9aa339ed",
+    "format": "Parquet"
+  },
+  "dataset": {
+    "row_count": 201100,
+    "column_count": 19,
+    "columns": [
+      "date",
+      "expiration",
+      "strike",
+      "right",
+      "last",
+      "mark",
+      "bid",
+      "bid_size",
+      "ask",
+      "ask_size",
+      "volume",
+      "open_interest",
+      "iv",
+      "delta",
+      "gamma",
+      "theta",
+      "vega",
+      "rho",
+      "contract_id"
+    ],
+    "date_min": "2011-03-23",
+    "date_max": "2011-12-30",
+    "trading_date_count": 197,
+    "expiration_min": "2011-03-25",
+    "expiration_max": "2014-01-18",
+    "expiration_count": 57,
+    "contract_id_unique_count": 3444,
+    "right_distribution": {
+      "C": 100550,
+      "P": 100550
+    },
+    "monthly_rows": {
+      "2011-03": 6690,
+      "2011-04": 19938,
+      "2011-05": 21384,
+      "2011-06": 22302,
+      "2011-07": 20280,
+      "2011-08": 23660,
+      "2011-09": 21046,
+      "2011-10": 21446,
+      "2011-11": 21774,
+      "2011-12": 22580
+    }
+  },
+  "quality": {
+    "missing_by_column": {
+      "date": 0,
+      "expiration": 0,
+      "strike": 0,
+      "right": 0,
+      "last": 0,
+      "mark": 0,
+      "bid": 0,
+      "bid_size": 0,
+      "ask": 0,
+      "ask_size": 0,
+      "volume": 0,
+      "open_interest": 0,
+      "iv": 0,
+      "delta": 0,
+      "gamma": 0,
+      "theta": 0,
+      "vega": 0,
+      "rho": 0,
+      "contract_id": 0
+    },
+    "missing_cells": 0,
+    "duplicate_full_rows": 0,
+    "duplicate_daily_contract_key": 0,
+    "zero_value_counts": {
+      "last": 52515,
+      "mark": 0,
+      "bid": 23283,
+      "ask": 62,
+      "bid_size": 23329,
+      "ask_size": 92,
+      "volume": 138926,
+      "open_interest": 52299
+    },
+    "diagnostics": {
+      "rows_without_two_sided_positive_quote": 23283,
+      "iv_below_5_percent_if_decimal": 11126,
+      "iv_above_100_percent_if_decimal": 4383,
+      "expired_on_or_before_snapshot": 1478,
+      "mark_outside_positive_bid_ask": 15
+    },
+    "checks": [
+      {
+        "id": "missing_values",
+        "label": "Ô dữ liệu bị thiếu",
+        "status": "PASS",
+        "count": 0,
+        "detail": "Audit không tự fill missing; cần xem theo cột và nguồn."
+      },
+      {
+        "id": "duplicate_rows",
+        "label": "Bản ghi trùng hoàn toàn",
+        "status": "PASS",
+        "count": 0,
+        "detail": "Không tự xóa duplicate."
+      },
+      {
+        "id": "duplicate_daily_contract_key",
+        "label": "Trùng khóa ngày-expiry-strike-right",
+        "status": "PASS",
+        "count": 0,
+        "detail": "Cần xác minh contract identity và snapshot convention."
+      },
+      {
+        "id": "invalid_dates",
+        "label": "Ngày không parse được",
+        "status": "PASS",
+        "count": 0,
+        "detail": "Kiểm tra định dạng date/expiration."
+      },
+      {
+        "id": "expiry_not_after_snapshot",
+        "label": "Expiration không sau ngày snapshot",
+        "status": "WARN",
+        "count": 1478,
+        "detail": "Có thể là hợp đồng hết hạn/stale record hoặc quy ước snapshot; không tự loại."
+      },
+      {
+        "id": "invalid_right",
+        "label": "Giá trị right không thuộc C/P",
+        "status": "PASS",
+        "count": 0,
+        "detail": "Chuẩn dữ liệu hiện tại kỳ vọng C hoặc P."
+      },
+      {
+        "id": "negative_nonnegative_fields",
+        "label": "Giá trị âm ở trường không âm",
+        "status": "PASS",
+        "count": 0,
+        "detail": "Đếm tổng across strike/prices/sizes/volume/OI."
+      },
+      {
+        "id": "nonpositive_strike",
+        "label": "Strike không dương hoặc thiếu",
+        "status": "PASS",
+        "count": 0,
+        "detail": "Strike phải là số dương."
+      },
+      {
+        "id": "crossed_quotes",
+        "label": "Bid lớn hơn Ask",
+        "status": "PASS",
+        "count": 0,
+        "detail": "Quote crossed cần review timestamp và nguồn."
+      },
+      {
+        "id": "mark_outside_quote",
+        "label": "Mark nằm ngoài Bid/Ask hợp lệ",
+        "status": "WARN",
+        "count": 15,
+        "detail": "Chỉ xét khi cả Bid và Ask đều dương."
+      },
+      {
+        "id": "nonpositive_iv",
+        "label": "IV không dương hoặc thiếu",
+        "status": "PASS",
+        "count": 0,
+        "detail": "IV được kỳ vọng dương; không tự cap hoặc loại giá trị cực đoan."
+      },
+      {
+        "id": "delta_out_of_bounds",
+        "label": "Delta ngoài [-1, 1] hoặc thiếu",
+        "status": "PASS",
+        "count": 0,
+        "detail": "Kiểm tra convention và dữ liệu nguồn."
+      },
+      {
+        "id": "negative_gamma",
+        "label": "Gamma âm",
+        "status": "PASS",
+        "count": 0,
+        "detail": "Vanilla long-option Greeks thường không âm; xác minh convention."
+      },
+      {
+        "id": "negative_vega",
+        "label": "Vega âm",
+        "status": "PASS",
+        "count": 0,
+        "detail": "Xác minh convention và loại sản phẩm."
+      },
+      {
+        "id": "nonfinite_numeric",
+        "label": "Giá trị số không hữu hạn",
+        "status": "PASS",
+        "count": 0,
+        "detail": "NaN/inf trong trường số; missing được thống kê riêng."
+      },
+      {
+        "id": "contract_id_identity_conflicts",
+        "label": "Contract ID ánh xạ nhiều định danh",
+        "status": "PASS",
+        "count": 0,
+        "detail": "Một contract_id ánh xạ tới nhiều expiration/strike/right; cần kiểm tra contract adjustment hoặc nguồn."
+      },
+      {
+        "id": "call_delta_negative",
+        "label": "Call có Delta âm",
+        "status": "PASS",
+        "count": 0,
+        "detail": "Kiểm tra quy ước Greeks của nhà cung cấp; không tự đổi dấu."
+      },
+      {
+        "id": "put_delta_positive",
+        "label": "Put có Delta dương",
+        "status": "PASS",
+        "count": 0,
+        "detail": "Kiểm tra quy ước Greeks của nhà cung cấp; không tự đổi dấu."
+      },
+      {
+        "id": "quote_price_with_zero_size",
+        "label": "Giá quote dương nhưng size bằng 0",
+        "status": "WARN",
+        "count": 76,
+        "detail": "Có thể là trạng thái quote đặc biệt; cần đối chiếu convention nguồn."
+      }
+    ]
+  },
+  "numeric_summary": {
+    "strike": {
+      "count": 201100,
+      "min": 25.0,
+      "p01": 27.0,
+      "p25": 43.0,
+      "median": 53.0,
+      "mean": 53.37545499751368,
+      "p75": 63.0,
+      "p95": 75.0,
+      "p99": 77.0,
+      "max": 85.0
+    },
+    "last": {
+      "count": 201100,
+      "min": 0.0,
+      "p01": 0.0,
+      "p25": 0.0,
+      "median": 0.73,
+      "mean": 2.480256787667827,
+      "p75": 3.99,
+      "p95": 9.56,
+      "p99": 14.340100000000094,
+      "max": 33.52
+    },
+    "mark": {
+      "count": 201100,
+      "min": 0.01,
+      "p01": 0.01,
+      "p25": 0.41,
+      "median": 3.88,
+      "mean": 6.709766732968672,
+      "p75": 11.14,
+      "p95": 21.72,
+      "p99": 27.85,
+      "max": 34.64
+    },
+    "bid": {
+      "count": 201100,
+      "min": 0.0,
+      "p01": 0.0,
+      "p25": 0.38,
+      "median": 3.81,
+      "mean": 6.504021581302834,
+      "p75": 10.8,
+      "p95": 20.96,
+      "p99": 27.22,
+      "max": 34.55
+    },
+    "bid_size": {
+      "count": 201100,
+      "min": 0,
+      "p01": 0.0,
+      "p25": 11.0,
+      "median": 93.0,
+      "mean": 428.5477473893585,
+      "p75": 290.0,
+      "p95": 2075.0,
+      "p99": 5945.010000000009,
+      "max": 21531
+    },
+    "ask": {
+      "count": 201100,
+      "min": 0.0,
+      "p01": 0.01,
+      "p25": 0.44,
+      "median": 3.94,
+      "mean": 6.916867727498756,
+      "p75": 11.46,
+      "p95": 22.56,
+      "p99": 28.54,
+      "max": 35.59
+    },
+    "ask_size": {
+      "count": 201100,
+      "min": 0,
+      "p01": 3.0,
+      "p25": 52.0,
+      "median": 141.0,
+      "mean": 575.7416558925908,
+      "p75": 516.0,
+      "p95": 2806.0,
+      "p99": 6546.050000000047,
+      "max": 18515
+    },
+    "volume": {
+      "count": 201100,
+      "min": 0,
+      "p01": 0.0,
+      "p25": 0.0,
+      "median": 0.0,
+      "mean": 511.5098458478369,
+      "p75": 10.0,
+      "p95": 1552.0,
+      "p99": 12995.020000000019,
+      "max": 353309
+    },
+    "open_interest": {
+      "count": 201100,
+      "min": 0,
+      "p01": 0.0,
+      "p25": 0.0,
+      "median": 397.0,
+      "mean": 4755.322416708105,
+      "p75": 2228.0,
+      "p95": 25810.04999999999,
+      "p99": 74417.07000000007,
+      "max": 460265
+    },
+    "iv": {
+      "count": 201100,
+      "min": 0.01488,
+      "p01": 0.01488,
+      "p25": 0.21975,
+      "median": 0.27829,
+      "mean": 0.3279299726504227,
+      "p75": 0.36609,
+      "p95": 0.66852,
+      "p99": 1.43923,
+      "max": 6.29765
+    },
+    "delta": {
+      "count": 201100,
+      "min": -1.0,
+      "p01": -1.0,
+      "p25": -0.342415,
+      "median": 0.0006550000000000002,
+      "mean": 0.07143446414719046,
+      "p75": 0.66338,
+      "p95": 0.99704,
+      "p99": 1.0,
+      "max": 1.0
+    },
+    "gamma": {
+      "count": 201100,
+      "min": 0.0,
+      "p01": 0.0,
+      "p25": 0.00591,
+      "median": 0.01735,
+      "mean": 0.024182928891098954,
+      "p75": 0.03069,
+      "p95": 0.06657,
+      "p99": 0.14389070000000065,
+      "max": 8.10698
+    },
+    "theta": {
+      "count": 201100,
+      "min": -1.12266,
+      "p01": -0.0712002,
+      "p25": -0.00983,
+      "median": -0.00624,
+      "mean": -0.00924763068125311,
+      "p75": -0.00308,
+      "p95": -0.00012,
+      "p99": 0.00012010000000009314,
+      "max": 0.00034
+    },
+    "vega": {
+      "count": 201100,
+      "min": 0.0,
+      "p01": 0.0,
+      "p25": 0.00852,
+      "median": 0.0556,
+      "mean": 0.07662229428145201,
+      "p75": 0.12425,
+      "p95": 0.22732,
+      "p99": 0.2882501000000001,
+      "max": 0.34225
+    },
+    "rho": {
+      "count": 201100,
+      "min": -1.09646,
+      "p01": -0.5975600999999999,
+      "p25": -0.0670625,
+      "median": 5e-06,
+      "mean": -0.013542635206364994,
+      "p75": 0.06766,
+      "p95": 0.273,
+      "p99": 0.4770012000000011,
+      "max": 0.6119
+    }
+  },
+  "interpretation_notes": [
+    "Zero volume and zero open interest are reported, not automatically treated as invalid rows.",
+    "IV is summarized as stored. Decimal-to-percent interpretation must be confirmed with the data vendor.",
+    "No row is deleted, winsorized, imputed, or re-signed by this audit.",
+    "EOD chain data alone does not identify dealer long/short positions or intraday trade direction.",
+    "surface_candidate_preliminary is a screening set only; calibration still needs underlying/forward, rate, dividend/yield, quote timestamp and contract-adjustment conventions.",
+    "exposure_candidate_preliminary only indicates eligible raw OI/Gamma inputs; it does not identify dealer direction or dealer GEX.",
+    "IV decimal interpretation is not confirmed by this file alone.",
+    "IV outlier thresholds are review flags, not automatic rejection rules.",
+    "Zero Volume and zero Open Interest are retained and are not treated as errors.",
+    "No source row is deleted, imputed, winsorized, capped or re-signed."
+  ],
+  "row_diagnostics": {
+    "method_version": "0.2.0",
+    "row_count": 201100,
+    "exception_row_count": 36503,
+    "row_quality_class_counts": {
+      "TWO_SIDED_UNFLAGGED": 164597,
+      "NO_TWO_SIDED_QUOTE": 22557,
+      "TWO_SIDED_REVIEW": 12468,
+      "EXPIRATION_ON_OR_BEFORE_SNAPSHOT": 1478
+    },
+    "quote_status_counts": {
+      "TWO_SIDED": 177817,
+      "ASK_ONLY": 23221,
+      "NO_POSITIVE_QUOTES": 62
+    },
+    "flag_counts": {
+      "duplicate_full_row": 0,
+      "duplicate_daily_contract_key": 0,
+      "duplicate_contract_id_on_snapshot": 0,
+      "contract_id_identity_conflict": 0,
+      "invalid_snapshot_date": 0,
+      "invalid_expiration": 0,
+      "expiration_on_or_before_snapshot": 1478,
+      "expiration_same_day_snapshot": 1478,
+      "post_expiry_record": 0,
+      "invalid_right": 0,
+      "nonpositive_strike": 0,
+      "negative_nonnegative_field": 0,
+      "crossed_quote": 0,
+      "no_two_sided_positive_quote": 23283,
+      "mark_outside_quote": 15,
+      "bid_positive_with_zero_size": 46,
+      "ask_positive_with_zero_size": 30,
+      "iv_nonpositive": 0,
+      "iv_below_5pct_assuming_decimal": 11126,
+      "iv_above_100pct_assuming_decimal": 4383,
+      "iv_at_sample_min": 11108,
+      "delta_out_of_bounds": 0,
+      "call_delta_negative": 0,
+      "put_delta_positive": 0,
+      "gamma_negative": 0,
+      "vega_negative": 0,
+      "zero_volume": 138926,
+      "zero_open_interest": 52299,
+      "nonfinite_numeric": 0
+    },
+    "surface_candidate_preliminary_count": 177065,
+    "exposure_candidate_preliminary_count": 199622,
+    "zero_volume_is_review_only": true,
+    "zero_open_interest_is_review_only": true,
+    "iv_interpretation_review": {
+      "assumption": "stored iv is decimal; not vendor-verified",
+      "below_5_percent_count": 11126,
+      "above_100_percent_count": 4383,
+      "sample_min_value": 0.01488,
+      "sample_min_value_count": 11108,
+      "sample_min_value_share_percent": 5.523620089507707,
+      "stored_iv_summary": {
+        "count": 201100,
+        "min": 0.01488,
+        "p25": 0.21975,
+        "median": 0.27829,
+        "mean": 0.3279299726504227,
+        "p75": 0.36609,
+        "p90": 0.50267,
+        "p95": 0.66852,
+        "p99": 1.43923,
+        "max": 6.29765
+      },
+      "below_5_percent_slice": {
+        "rows": 11126,
+        "quote_status": {
+          "TWO_SIDED": 11092,
+          "NO_POSITIVE_QUOTES": 31,
+          "ASK_ONLY": 3
+        },
+        "right": {
+          "C": 8735,
+          "P": 2391
+        },
+        "dte_calendar": {
+          "count": 11126,
+          "min": 0.0,
+          "p25": 8.0,
+          "median": 36.0,
+          "mean": 56.92207442027683,
+          "p75": 85.0,
+          "p90": 130.5,
+          "p95": 186.0,
+          "p99": 275.0,
+          "max": 661.0
+        }
+      },
+      "above_100_percent_slice": {
+        "rows": 4383,
+        "quote_status": {
+          "ASK_ONLY": 2498,
+          "TWO_SIDED": 1874,
+          "NO_POSITIVE_QUOTES": 11
+        },
+        "right": {
+          "P": 2539,
+          "C": 1844
+        },
+        "dte_calendar": {
+          "count": 4383,
+          "min": 0.0,
+          "p25": 1.0,
+          "median": 3.0,
+          "mean": 5.469769564225416,
+          "p75": 8.0,
+          "p90": 15.0,
+          "p95": 19.0,
+          "p99": 35.0,
+          "max": 85.0
+        }
+      },
+      "conclusion": "NOT_CONFIRMED; needs vendor convention and independent repricing inputs"
+    },
+    "expiration_date_review": {
+      "on_snapshot_date_count": 1478,
+      "post_expiry_record_count": 0,
+      "positive_dte_count": 199622,
+      "negative_dte_count": 0,
+      "note": "Same-day expiration records are not automatically stale; the dataset has no intraday timestamp to determine snapshot timing relative to expiration/close."
+    },
+    "mark_outside_quote_cluster_analysis": [
+      {
+        "expiration": "2011-12-02",
+        "right": "C",
+        "mark": 0.01,
+        "rows": 0,
+        "strike_count": 0,
+        "strikes": null,
+        "first_snapshot": null,
+        "last_snapshot": null,
+        "iv_min": null,
+        "iv_max": null
+      },
+      {
+        "expiration": "2011-12-02",
+        "right": "P",
+        "mark": 0.01,
+        "rows": 15,
+        "strike_count": 3,
+        "strikes": [
+          65.0,
+          66.0,
+          67.0
+        ],
+        "first_snapshot": "2011-11-25",
+        "last_snapshot": "2011-12-02",
+        "iv_min": 0.01488,
+        "iv_max": 0.01488
+      }
+    ],
+    "mark_outside_quote_sample": [
+      {
+        "source_row_number": 174394,
+        "date": "2011-11-25",
+        "expiration": "2011-12-02",
+        "strike": 65.0,
+        "right": "P",
+        "bid": 5.04,
+        "ask": 6.65,
+        "mark": 0.01,
+        "iv": 0.01488
+      },
+      {
+        "source_row_number": 174396,
+        "date": "2011-11-25",
+        "expiration": "2011-12-02",
+        "strike": 66.0,
+        "right": "P",
+        "bid": 5.54,
+        "ask": 7.15,
+        "mark": 0.01,
+        "iv": 0.01488
+      },
+      {
+        "source_row_number": 174398,
+        "date": "2011-11-25",
+        "expiration": "2011-12-02",
+        "strike": 67.0,
+        "right": "P",
+        "bid": 6.04,
+        "ask": 7.65,
+        "mark": 0.01,
+        "iv": 0.01488
+      },
+      {
+        "source_row_number": 175436,
+        "date": "2011-11-28",
+        "expiration": "2011-12-02",
+        "strike": 65.0,
+        "right": "P",
+        "bid": 5.04,
+        "ask": 6.65,
+        "mark": 0.01,
+        "iv": 0.01488
+      },
+      {
+        "source_row_number": 175438,
+        "date": "2011-11-28",
+        "expiration": "2011-12-02",
+        "strike": 66.0,
+        "right": "P",
+        "bid": 5.54,
+        "ask": 7.15,
+        "mark": 0.01,
+        "iv": 0.01488
+      },
+      {
+        "source_row_number": 175440,
+        "date": "2011-11-28",
+        "expiration": "2011-12-02",
+        "strike": 67.0,
+        "right": "P",
+        "bid": 6.04,
+        "ask": 7.65,
+        "mark": 0.01,
+        "iv": 0.01488
+      },
+      {
+        "source_row_number": 176478,
+        "date": "2011-11-29",
+        "expiration": "2011-12-02",
+        "strike": 65.0,
+        "right": "P",
+        "bid": 5.04,
+        "ask": 6.65,
+        "mark": 0.01,
+        "iv": 0.01488
+      },
+      {
+        "source_row_number": 176480,
+        "date": "2011-11-29",
+        "expiration": "2011-12-02",
+        "strike": 66.0,
+        "right": "P",
+        "bid": 5.54,
+        "ask": 7.15,
+        "mark": 0.01,
+        "iv": 0.01488
+      },
+      {
+        "source_row_number": 176482,
+        "date": "2011-11-29",
+        "expiration": "2011-12-02",
+        "strike": 67.0,
+        "right": "P",
+        "bid": 6.04,
+        "ask": 7.65,
+        "mark": 0.01,
+        "iv": 0.01488
+      },
+      {
+        "source_row_number": 178562,
+        "date": "2011-12-01",
+        "expiration": "2011-12-02",
+        "strike": 65.0,
+        "right": "P",
+        "bid": 5.04,
+        "ask": 6.65,
+        "mark": 0.01,
+        "iv": 0.01488
+      },
+      {
+        "source_row_number": 178564,
+        "date": "2011-12-01",
+        "expiration": "2011-12-02",
+        "strike": 66.0,
+        "right": "P",
+        "bid": 5.54,
+        "ask": 7.15,
+        "mark": 0.01,
+        "iv": 0.01488
+      },
+      {
+        "source_row_number": 178566,
+        "date": "2011-12-01",
+        "expiration": "2011-12-02",
+        "strike": 67.0,
+        "right": "P",
+        "bid": 6.04,
+        "ask": 7.65,
+        "mark": 0.01,
+        "iv": 0.01488
+      },
+      {
+        "source_row_number": 179642,
+        "date": "2011-12-02",
+        "expiration": "2011-12-02",
+        "strike": 65.0,
+        "right": "P",
+        "bid": 5.04,
+        "ask": 6.65,
+        "mark": 0.01,
+        "iv": 0.01488
+      },
+      {
+        "source_row_number": 179644,
+        "date": "2011-12-02",
+        "expiration": "2011-12-02",
+        "strike": 66.0,
+        "right": "P",
+        "bid": 5.54,
+        "ask": 7.15,
+        "mark": 0.01,
+        "iv": 0.01488
+      },
+      {
+        "source_row_number": 179646,
+        "date": "2011-12-02",
+        "expiration": "2011-12-02",
+        "strike": 67.0,
+        "right": "P",
+        "bid": 6.04,
+        "ask": 7.65,
+        "mark": 0.01,
+        "iv": 0.01488
+      }
+    ],
+    "spread_pct_mid_summary": {
+      "count": 177817,
+      "min": 0.0,
+      "p25": 0.0175824175824176,
+      "median": 0.03215434083601289,
+      "mean": 0.11120870569987518,
+      "p75": 0.10977917981072545,
+      "p90": 0.26666666666666666,
+      "p95": 0.47619047619047616,
+      "p99": 1.2,
+      "max": 1.9506172839506173
+    },
+    "contract_id_identity_conflict_count": 0,
+    "contract_id_identity_conflict_row_count": 0,
+    "contract_id_identity_conflict_sample": [],
+    "quote_status_by_month": {
+      "2011-03": {
+        "ASK_ONLY": 994,
+        "NO_POSITIVE_QUOTES": 4,
+        "TWO_SIDED": 5692
+      },
+      "2011-04": {
+        "ASK_ONLY": 2732,
+        "NO_POSITIVE_QUOTES": 38,
+        "TWO_SIDED": 17168
+      },
+      "2011-05": {
+        "ASK_ONLY": 3204,
+        "NO_POSITIVE_QUOTES": 0,
+        "TWO_SIDED": 18180
+      },
+      "2011-06": {
+        "ASK_ONLY": 3599,
+        "NO_POSITIVE_QUOTES": 0,
+        "TWO_SIDED": 18703
+      },
+      "2011-07": {
+        "ASK_ONLY": 2153,
+        "NO_POSITIVE_QUOTES": 0,
+        "TWO_SIDED": 18127
+      },
+      "2011-08": {
+        "ASK_ONLY": 2430,
+        "NO_POSITIVE_QUOTES": 0,
+        "TWO_SIDED": 21230
+      },
+      "2011-09": {
+        "ASK_ONLY": 1813,
+        "NO_POSITIVE_QUOTES": 14,
+        "TWO_SIDED": 19219
+      },
+      "2011-10": {
+        "ASK_ONLY": 1725,
+        "NO_POSITIVE_QUOTES": 0,
+        "TWO_SIDED": 19721
+      },
+      "2011-11": {
+        "ASK_ONLY": 1891,
+        "NO_POSITIVE_QUOTES": 6,
+        "TWO_SIDED": 19877
+      },
+      "2011-12": {
+        "ASK_ONLY": 2680,
+        "NO_POSITIVE_QUOTES": 0,
+        "TWO_SIDED": 19900
+      }
+    },
+    "iv_by_month": [
+      {
+        "_month": "2011-03",
+        "rows": 6690,
+        "iv_median": 0.24902,
+        "iv_mean": 0.29688391180866963,
+        "iv_p95": 0.6295,
+        "quote_two_sided": 5692
+      },
+      {
+        "_month": "2011-04",
+        "rows": 19938,
+        "iv_median": 0.23926,
+        "iv_mean": 0.2817385103821848,
+        "iv_p95": 0.6114524999999787,
+        "quote_two_sided": 17168
+      },
+      {
+        "_month": "2011-05",
+        "rows": 21384,
+        "iv_median": 0.23926,
+        "iv_mean": 0.28367991395435843,
+        "iv_p95": 0.68803,
+        "quote_two_sided": 18180
+      },
+      {
+        "_month": "2011-06",
+        "rows": 22302,
+        "iv_median": 0.23926,
+        "iv_mean": 0.3117181705676621,
+        "iv_p95": 0.81486,
+        "quote_two_sided": 18703
+      },
+      {
+        "_month": "2011-07",
+        "rows": 20280,
+        "iv_median": 0.23926,
+        "iv_mean": 0.2956055517751479,
+        "iv_p95": 0.60999,
+        "quote_two_sided": 18127
+      },
+      {
+        "_month": "2011-08",
+        "rows": 23660,
+        "iv_median": 0.28804,
+        "iv_mean": 0.33621694928148776,
+        "iv_p95": 0.63925,
+        "quote_two_sided": 21230
+      },
+      {
+        "_month": "2011-09",
+        "rows": 21046,
+        "iv_median": 0.32707,
+        "iv_mean": 0.3780694283949444,
+        "iv_p95": 0.69779,
+        "quote_two_sided": 19219
+      },
+      {
+        "_month": "2011-10",
+        "rows": 21446,
+        "iv_median": 0.32707,
+        "iv_mean": 0.36040044064161153,
+        "iv_p95": 0.64901,
+        "quote_two_sided": 19721
+      },
+      {
+        "_month": "2011-11",
+        "rows": 21774,
+        "iv_median": 0.31731,
+        "iv_mean": 0.36162690640213097,
+        "iv_p95": 0.66852,
+        "quote_two_sided": 19877
+      },
+      {
+        "_month": "2011-12",
+        "rows": 22580,
+        "iv_median": 0.28804,
+        "iv_mean": 0.34611500797165634,
+        "iv_p95": 0.72706,
+        "quote_two_sided": 19900
+      }
+    ],
+    "expiration_on_or_before_by_snapshot_date": [
+      {
+        "date": "2011-03-25",
+        "rows": 38
+      },
+      {
+        "date": "2011-03-31",
+        "rows": 56
+      },
+      {
+        "date": "2011-04-01",
+        "rows": 36
+      },
+      {
+        "date": "2011-04-08",
+        "rows": 46
+      },
+      {
+        "date": "2011-04-21",
+        "rows": 46
+      },
+      {
+        "date": "2011-04-29",
+        "rows": 46
+      },
+      {
+        "date": "2011-05-06",
+        "rows": 44
+      },
+      {
+        "date": "2011-05-13",
+        "rows": 44
+      },
+      {
+        "date": "2011-05-27",
+        "rows": 42
+      },
+      {
+        "date": "2011-06-03",
+        "rows": 40
+      },
+      {
+        "date": "2011-06-10",
+        "rows": 40
+      },
+      {
+        "date": "2011-06-24",
+        "rows": 36
+      },
+      {
+        "date": "2011-06-30",
+        "rows": 86
+      },
+      {
+        "date": "2011-07-01",
+        "rows": 34
+      },
+      {
+        "date": "2011-07-08",
+        "rows": 40
+      },
+      {
+        "date": "2011-07-22",
+        "rows": 38
+      },
+      {
+        "date": "2011-07-29",
+        "rows": 40
+      },
+      {
+        "date": "2011-08-05",
+        "rows": 40
+      },
+      {
+        "date": "2011-08-12",
+        "rows": 40
+      },
+      {
+        "date": "2011-08-26",
+        "rows": 36
+      },
+      {
+        "date": "2011-09-02",
+        "rows": 44
+      },
+      {
+        "date": "2011-09-09",
+        "rows": 44
+      },
+      {
+        "date": "2011-09-23",
+        "rows": 44
+      },
+      {
+        "date": "2011-09-30",
+        "rows": 62
+      },
+      {
+        "date": "2011-10-07",
+        "rows": 40
+      },
+      {
+        "date": "2011-10-14",
+        "rows": 40
+      },
+      {
+        "date": "2011-10-28",
+        "rows": 38
+      },
+      {
+        "date": "2011-11-04",
+        "rows": 38
+      },
+      {
+        "date": "2011-11-11",
+        "rows": 38
+      },
+      {
+        "date": "2011-11-25",
+        "rows": 40
+      },
+      {
+        "date": "2011-12-02",
+        "rows": 46
+      },
+      {
+        "date": "2011-12-09",
+        "rows": 38
+      },
+      {
+        "date": "2011-12-23",
+        "rows": 38
+      },
+      {
+        "date": "2011-12-30",
+        "rows": 60
+      }
+    ],
+    "readiness_notes": [
+      "surface_candidate_preliminary is a screening set only; calibration still needs underlying/forward, rate, dividend/yield, quote timestamp and contract-adjustment conventions.",
+      "exposure_candidate_preliminary only indicates eligible raw OI/Gamma inputs; it does not identify dealer direction or dealer GEX.",
+      "IV decimal interpretation is not confirmed by this file alone.",
+      "IV outlier thresholds are review flags, not automatic rejection rules.",
+      "Zero Volume and zero Open Interest are retained and are not treated as errors.",
+      "No source row is deleted, imputed, winsorized, capped or re-signed."
+    ],
+    "execution_basis": "direct_source_parquet",
+    "parquet_artifacts_generated": true,
+    "source_validation": {
+      "diagnostic_input_file": "QQQ_eod_chain_2011.parquet",
+      "original_parquet_sha256": "4c6ec5ddd562fef956fc95e78ab3dc5faf4b9662f9d00660850a24ef9aa339ed",
+      "parquet_artifacts_generated": true,
+      "limitation": "Row diagnostics are computed directly from the Parquet source via PyArrow/Pandas. Vendor IV convention and underlying pricing inputs still require independent validation."
+    },
+    "artifacts": {
+      "audited_rows.parquet": {
+        "file_name": "audited_rows.parquet",
+        "rows": 201100,
+        "size_bytes": 7496807,
+        "sha256": "753c75cfe7530cfe765ecdc2bdec7a83d35a16c2eacc904d820460122fc9a66d"
+      },
+      "exceptions.parquet": {
+        "file_name": "exceptions.parquet",
+        "rows": 36503,
+        "size_bytes": 1093906,
+        "sha256": "7e3d6ee82e6b91d13e64ec1152695a84ae3eafd28b16a13485e44fe746903eaf"
+      },
+      "surface_candidates_preliminary.parquet": {
+        "file_name": "surface_candidates_preliminary.parquet",
+        "rows": 177065,
+        "size_bytes": 7079278,
+        "sha256": "886ce8050de30d5d3145d26bec184a4b387713c8bc09e5a62b81dc8539e3a738"
+      },
+      "exposure_candidates_preliminary.parquet": {
+        "file_name": "exposure_candidates_preliminary.parquet",
+        "rows": 199622,
+        "size_bytes": 7436011,
+        "sha256": "2e0a259a42a655076db984c0db87c15fc4b5dd1b47e6a60785f52e5b6eaa43b6"
+      },
+      "quote_quality_by_month.parquet": {
+        "file_name": "quote_quality_by_month.parquet",
+        "rows": 10,
+        "size_bytes": 3174,
+        "sha256": "784863ae12f5e48b558b582ed40afce5da3366e63259529ec7fd2d18853b6228"
+      },
+      "iv_diagnostics_by_month.parquet": {
+        "file_name": "iv_diagnostics_by_month.parquet",
+        "rows": 10,
+        "size_bytes": 5083,
+        "sha256": "0be25e3a2cbb2d0833fa19dcaa2d41ce6291644ee560caaaedecebb806c5e29e"
+      }
+    }
+  }
+}
