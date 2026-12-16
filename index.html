@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d17">
+  <title>QQQ Historical Options Lab</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-mark">Q</span><span>QQQ <b>QUANT LAB</b></span></a>
+    <div class="top-meta"><span class="pulse"></span><span>HISTORICAL RESEARCH</span><span class="version">v0.3.0</span></div>
+  </header>
+  <main class="container">
+    <section class="hero">
+      <div class="eyebrow">OPTIONS DATA · VOLATILITY · QUANTITATIVE RESEARCH</div>
+      <h1>QQQ Historical<br><span>Options Lab</span></h1>
+      <p class="lead">A Parquet-first research workspace for historical QQQ options EOD data.</p>
+      <div class="hero-tags"><span>PARQUET SOURCE</span><span>PYTHON ENGINE</span><span>STATIC RESEARCH UI</span><a href="chain.html">OPEN OPTIONS EXPLORER ↗</a></div>
+    </section>
+
+    <section class="status-panel panel">
+      <div class="section-head"><div><div class="eyebrow">DATA FOUNDATION</div><h2>Dataset audit</h2></div><span id="audit-status" class="status pending">AUDIT PENDING</span></div>
+      <p id="audit-message" class="muted">Aggregate baseline audit loaded from the original Parquet run. Run the v0.2 notebook to add row-level diagnostics and Parquet review outputs.</p>
+      <div class="metrics" id="metrics">
+        <div class="metric"><span>Records</span><strong>—</strong></div>
+        <div class="metric"><span>Columns</span><strong>—</strong></div>
+        <div class="metric"><span>Snapshot dates</span><strong>—</strong></div>
+        <div class="metric"><span>Expirations</span><strong>—</strong></div>
+      </div>
+      <div class="source-line"><span>Source of truth</span><b>QQQ_eod_chain_2011.parquet</b><span id="date-range">Awaiting audit</span></div>
+    </section>
+
+    <section class="section-block">
+      <div class="section-head"><div><div class="eyebrow">RESEARCH WORKSPACE</div><h2>Three research tracks</h2></div><span class="muted small">Balanced development</span></div>
+      <div class="track-grid">
+        <article class="track-card"><div class="track-number">01 / VOLATILITY</div><div class="track-icon">⌁</div><h3>Volatility Surface</h3><p>ATM IV, smile, skew, term structure and SVI/SSVI calibration.</p><span class="track-state planned">PLANNED</span></article>
+        <article class="track-card"><div class="track-number">02 / EXPOSURE</div><div class="track-icon">◎</div><h3>Greeks & Exposure</h3><p>Delta, Gamma, OI, volume and clearly labeled exposure scenarios.</p><span class="track-state planned">PLANNED</span></article>
+        <article class="track-card"><div class="track-number">03 / MODELING</div><div class="track-icon">∿</div><h3>Volatility Modeling</h3><p>Regime analysis, realized volatility, EWMA/GARCH and IV-RV research.</p><span class="track-state planned">PLANNED</span></article>
+      </div>
+    </section>
+
+    <section class="section-block panel diagnostics-panel">
+      <div class="section-head"><div><div class="eyebrow">ROW-LEVEL DIAGNOSTICS</div><h2>Quote quality & research screening</h2></div><span id="diag-version" class="status pending">v0.2 NOT RUN</span></div>
+      <p id="diag-message" class="muted">Run the updated Data Audit v0.2 notebook to create row-level Parquet diagnostics. Preliminary candidates are screens only, not approved calibration/exposure inputs.</p>
+      <div id="diag-metrics" class="metrics diag-metrics">
+        <div class="metric"><span>Exception rows</span><strong>—</strong></div>
+        <div class="metric"><span>Surface candidates</span><strong>—</strong></div>
+        <div class="metric"><span>Exposure candidates</span><strong>—</strong></div>
+        <div class="metric"><span>Contract ID conflicts</span><strong>—</strong></div>
+      </div>
+      <div class="two-col diag-columns">
+        <div><h3>Quote status</h3><div id="quote-status-list" class="checks-list"><p class="muted">Awaiting row-level audit.</p></div></div>
+        <div><h3>Row quality classes</h3><div id="quality-class-list" class="checks-list"><p class="muted">Awaiting row-level audit.</p></div></div>
+      </div>
+      <p id="iv-convention-note" class="muted small">IV unit convention is not confirmed by the chain alone.</p>
+    </section>
+
+    <section class="section-block two-col">
+      <div class="panel">
+        <div class="eyebrow">AUDIT DIAGNOSTICS</div><h2>Quality checks</h2>
+        <div id="checks-list" class="checks-list"><p class="muted">No audit report loaded.</p></div>
+      </div>
+      <div class="panel">
+        <div class="eyebrow">SNAPSHOT DISTRIBUTION</div><h2>Records by month</h2>
+        <div id="monthly-chart" class="monthly-chart"><p class="muted">Monthly profile appears after audit.</p></div>
+      </div>
+    </section>
+
+    <section class="section-block panel explorer-callout">
+      <div class="section-head"><div><div class="eyebrow">MODULE 02 · NOW IN DEVELOPMENT</div><h2>Historical Options Chain Explorer</h2></div><a class="explorer-link" href="chain.html">OPEN EXPLORER ↗</a></div>
+      <p class="muted">Filter historical EOD contracts by snapshot date, expiration, strike, Call/Put and quote quality. Inspect individual contract fields and compare its observations across dates.</p>
+      <div class="hero-tags"><span>DATE PARTITIONS</span><span>CONTRACT HISTORY</span><span>QUOTE QUALITY FLAGS</span></div>
+    </section>
+
+    <section class="section-block panel roadmap">
+      <div class="eyebrow">IMPLEMENTATION ROADMAP</div><h2>Build carefully. Validate every result.</h2>
+      <div class="roadmap-list">
+        <div class="roadmap-item"><span>00</span><div><b>Project Foundation & Data Audit</b><small>Parquet I/O · schema · quote quality · report</small></div><em>COMPLETED</em></div>
+        <div class="roadmap-item active"><span>01</span><div><b>Options Chain Explorer</b><small>Contract filtering and historical profile</small></div><em>IMPLEMENTED · EXPORT REQUIRED</em></div>
+        <div class="roadmap-item"><span>02</span><div><b>Volatility Surface</b><small>Smile · Skew · Term Structure · SVI</small></div><em>PLANNED</em></div>
+        <div class="roadmap-item"><span>03</span><div><b>Greeks & Exposure</b><small>Greeks audit · OI distribution · GEX scenarios</small></div><em>PLANNED</em></div>
+        <div class="roadmap-item"><span>04</span><div><b>Volatility Regime & Forecasting</b><small>Requires synchronized QQQ underlying OHLC</small></div><em>PLANNED</em></div>
+      </div>
+    </section>
+    <footer><span>QQQ HISTORICAL OPTIONS LAB · EDUCATIONAL RESEARCH</span><span>PARQUET → PYTHON → JSON → GITHUB PAGES</span></footer>
+  </main>
+  <script src="assets/js/dashboard.js"></script>
+</body>
+</html>

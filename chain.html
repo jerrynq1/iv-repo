@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d17">
+  <meta name="description" content="Historical QQQ EOD Options Chain Explorer">
+  <title>Options Chain Explorer · QQQ Quant Lab</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/chain.css">
+</head>
+<body class="chain-page">
+  <div class="grid-bg"></div>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-mark">Q</span><span>QQQ <b>QUANT LAB</b></span></a>
+    <div class="top-meta"><a href="./">OVERVIEW</a><span class="pulse"></span><span>OPTIONS CHAIN EXPLORER</span><span class="version">MODULE 02 · v0.3.0</span></div>
+  </header>
+
+  <main class="container chain-container">
+    <section class="chain-hero">
+      <div class="eyebrow">MODULE 02 · HISTORICAL OPTIONS DATA</div>
+      <div class="chain-title-row">
+        <div>
+          <h1>Options Chain <span>Explorer</span></h1>
+          <p class="lead">Explore the QQQ end-of-day chain by snapshot, expiration, strike and contract identity.</p>
+        </div>
+        <div id="data-status" class="status pending">DATA NOT LOADED</div>
+      </div>
+      <div class="hero-tags"><span>PARQUET-DERIVED</span><span>EOD SNAPSHOTS</span><span>READ-ONLY EXPLORER</span></div>
+    </section>
+
+    <section class="panel filters-panel">
+      <div class="section-head"><div><div class="eyebrow">CHAIN QUERY</div><h2>Contract filters</h2></div><button id="reset-filters" class="btn btn-quiet" type="button">Reset filters</button></div>
+      <div class="filter-grid">
+        <label class="field"><span>Snapshot date</span><select id="snapshot-date" disabled><option>Loading…</option></select></label>
+        <label class="field"><span>Expiration</span><select id="expiration-filter" disabled><option value="all">All expirations</option></select></label>
+        <label class="field"><span>Option right</span><select id="right-filter"><option value="all">Call + Put</option><option value="C">Call only</option><option value="P">Put only</option></select></label>
+        <label class="field"><span>Quote status</span><select id="quote-filter"><option value="all">All quote states</option><option value="TWO_SIDED">Two-sided</option><option value="BID_ONLY">Bid only</option><option value="ASK_ONLY">Ask only</option><option value="NO_POSITIVE_QUOTES">No positive quote</option><option value="CROSSED">Crossed</option></select></label>
+        <label class="field"><span>Row quality class</span><select id="quality-filter"><option value="all">All quality classes</option></select></label>
+        <label class="field"><span>Strike minimum</span><input id="strike-min" type="number" step="0.5" inputmode="decimal" placeholder="Min strike"></label>
+        <label class="field"><span>Strike maximum</span><input id="strike-max" type="number" step="0.5" inputmode="decimal" placeholder="Max strike"></label>
+        <label class="field field-wide"><span>Search contract ID</span><input id="contract-search" type="search" placeholder="Type a contract ID or partial ID"></label>
+        <label class="field"><span>Sort by</span><select id="sort-by"><option value="strike_asc">Strike · ascending</option><option value="strike_desc">Strike · descending</option><option value="iv_desc">IV · highest first</option><option value="volume_desc">Volume · highest first</option><option value="oi_desc">Open Interest · highest first</option><option value="gamma_desc">Gamma · highest first</option><option value="spread_asc">Spread % · lowest first</option></select></label>
+      </div>
+      <div class="filter-actions">
+        <label class="toggle"><input id="review-only" type="checkbox"><span class="toggle-ui"></span><span>Review flags only</span></label>
+        <div class="page-size-wrap"><label for="page-size">Rows</label><select id="page-size"><option>25</option><option selected>50</option><option>100</option></select></div>
+      </div>
+      <p class="field-note">Filters do not delete or alter source records. IV is shown exactly as stored; the decimal/percentage convention remains unconfirmed.</p>
+    </section>
+
+    <section class="chain-kpis" aria-label="Filtered summary">
+      <div class="metric"><span>VISIBLE CONTRACTS</span><strong id="kpi-visible">—</strong></div>
+      <div class="metric"><span>TWO-SIDED QUOTES</span><strong id="kpi-two-sided">—</strong></div>
+      <div class="metric"><span>VOLUME · SUM</span><strong id="kpi-volume">—</strong></div>
+      <div class="metric"><span>OPEN INTEREST · SUM</span><strong id="kpi-oi">—</strong></div>
+    </section>
+
+    <section class="panel table-panel">
+      <div class="section-head table-heading"><div><div class="eyebrow">END-OF-DAY SNAPSHOT</div><h2 id="table-title">Options Chain</h2><p id="table-subtitle" class="muted small">Select a snapshot date to load contracts.</p></div><div class="table-page-info" id="page-info">—</div></div>
+      <div class="table-scroll">
+        <table class="chain-table">
+          <thead><tr>
+            <th>Expiration</th><th>Strike</th><th>Right</th><th>Bid</th><th>Ask</th><th>Mark</th><th>IV</th><th>Delta</th><th>Gamma</th><th>OI</th><th>Volume</th><th>Quote</th><th>Quality</th>
+          </tr></thead>
+          <tbody id="chain-body"><tr><td colspan="13" class="empty-cell">Upload/export the audited Parquet dataset to enable the Explorer.</td></tr></tbody>
+        </table>
+      </div>
+      <div class="table-footer"><span id="result-count" class="muted small">No records loaded</span><div class="pagination"><button id="prev-page" class="btn btn-quiet" disabled>Previous</button><span id="page-number">1 / 1</span><button id="next-page" class="btn btn-quiet" disabled>Next</button></div></div>
+    </section>
+
+    <section class="detail-history-grid">
+      <section class="panel detail-panel">
+        <div class="eyebrow">CONTRACT INSPECTOR</div><h2>Selected contract</h2>
+        <div id="contract-detail" class="empty-state">Select a row in the chain table to inspect full quote, size, Greek and audit fields.</div>
+      </section>
+      <section class="panel history-panel">
+        <div class="eyebrow">LONGITUDINAL VIEW</div><h2>Contract history</h2>
+        <div class="history-search"><input id="history-id" type="search" placeholder="Exact contract_id"><button id="load-history" class="btn btn-primary" type="button">Load history</button></div>
+        <p id="history-message" class="muted small">Search an exact Contract ID to compare its EOD snapshots across dates.</p>
+        <div class="history-table-scroll"><table class="history-table"><thead><tr><th>Date</th><th>Bid</th><th>Ask</th><th>Mark</th><th>IV</th><th>Delta</th><th>Gamma</th><th>OI</th><th>Volume</th><th>Quote</th></tr></thead><tbody id="history-body"><tr><td colspan="10" class="empty-cell">No contract selected.</td></tr></tbody></table></div>
+      </section>
+    </section>
+
+    <section class="notice-panel">
+      <div class="notice-icon">i</div><div><b>Research interpretation</b><p>Displayed OI does not reveal dealer long/short positioning. EOD snapshots are not intraday Options Flow. Preliminary audit labels are quality flags, not proof that a quote is executable or suitable for model calibration.</p></div>
+    </section>
+    <footer><span>QQQ HISTORICAL OPTIONS LAB · MODULE 02</span><span>PARQUET → PYTHON EXPORT → JSON SHARDS → GITHUB PAGES</span></footer>
+  </main>
+  <script src="assets/js/chain-explorer.js"></script>
+</body>
+</html>
