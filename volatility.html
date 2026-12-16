@@ -42,7 +42,7 @@
 
     <section id="method-warning" class="method-warning">
       <b>Methodology status</b>
-      <p>Surface and ATM outputs will appear after the Colab export. Without a synchronized QQQ underlying series, the 3D view uses Strike × DTE × IV and the ATM measure is only a source-Delta-near-0.50 proxy. SVI/SSVI calibration remains disabled.</p>
+      <p>Surface and ATM outputs will appear after the Colab export. Without a synchronized QQQ underlying series, the 3D view uses Strike × DTE × IV and the ATM measure is only a source-Delta-near-0.50 proxy. SVI/SSVI calibration requires exact-date QQQ underlying data and is enabled in this build.</p>
     </section>
 
     <section class="chart-grid">
@@ -63,6 +63,31 @@
       </article>
     </section>
 
+    <section class="panel calibration-visuals">
+      <div class="section-head"><div><div class="eyebrow">PARAMETRIC MODEL VISUALIZATION</div><h2>SVI / SSVI fitted models</h2></div><span class="chart-meta">MARKET OBSERVATIONS VS MODEL</span></div>
+      <div class="calibration-grid">
+        <article class="panel chart-panel">
+          <div class="chart-heading"><div><div class="eyebrow">RAW SVI · SELECTED EXPIRY</div><h2>Observed vs fitted smile</h2></div><span id="raw-svi-meta" class="chart-meta">—</span></div>
+          <div id="raw-svi-chart" class="chart-box calibration-chart"><p class="muted">Waiting for Raw SVI fit.</p></div>
+          <p class="chart-note">Market IV observations and fitted Raw SVI curve in log-forward-moneyness space.</p>
+        </article>
+        <article class="panel chart-panel">
+          <div class="chart-heading"><div><div class="eyebrow">RAW SVI · MODEL ERROR</div><h2>Fit residuals</h2></div><span class="chart-meta">FITTED − MARKET · PP</span></div>
+          <div id="svi-residual-chart" class="chart-box calibration-chart"><p class="muted">Waiting for residual diagnostics.</p></div>
+          <p class="chart-note">Residuals are reported in implied-volatility percentage points, not total variance.</p>
+        </article>
+        <article class="panel chart-panel wide-chart">
+          <div class="chart-heading"><div><div class="eyebrow">SSVI · SNAPSHOT-WIDE</div><h2>Calibrated volatility surface</h2></div><span id="ssvi-meta" class="chart-meta">—</span></div>
+          <div id="ssvi-surface-chart" class="surface-box calibration-surface"><p class="muted">Waiting for SSVI surface.</p></div>
+          <p class="chart-note">Continuous fitted SSVI surface across calibrated expirations. Market observations are overlaid as scatter points; the fit remains subject to grid diagnostics.</p>
+        </article>
+        <article class="panel chart-panel wide-chart">
+          <div class="chart-heading"><div><div class="eyebrow">HISTORICAL CALIBRATION</div><h2>Raw SVI error by expiration</h2></div><span class="chart-meta">RMSE · IV PP</span></div>
+          <div id="svi-history-chart" class="chart-box calibration-history"><p class="muted">Waiting for calibration history.</p></div>
+        </article>
+      </div>
+    </section>
+
     <section class="panel fit-panel">
       <div class="section-head"><div><div class="eyebrow">PARAMETRIC FITS</div><h2>SVI / SSVI calibration diagnostics</h2></div><span id="fit-status" class="status pending">NOT RUN</span></div>
       <p id="fit-message" class="muted">SVI/SSVI requires a date-matched QQQ underlying close series. SVI fits total variance against log-forward-moneyness; it does not become a valid fit simply by centering strike values.</p>
@@ -74,10 +99,10 @@
       <ul>
         <li>Uses audited rows with positive, non-crossed, two-sided Bid/Ask and positive DTE; OI = 0 and Volume = 0 are retained.</li>
         <li>IV scaling is explicit in the notebook. The current decimal assumption (0.25 = 25%) is not independently verified against vendor documentation.</li>
-        <li>QQQ OHLC is joined by exact snapshot date. For the 2011 calibration build, r = 0.05% (3M T-bill approximation) and q = 0.94% (QQQ dividend-yield approximation) are researcher-supplied annualized inputs held constant across snapshots; they are not a date-varying historical curve.</li>
+        <li>QQQ OHLC is joined by exact snapshot date. No forward fill or interpolation is performed. For this 2011 research run, r = 0.05% and q = 0.94% are user-supplied constant approximations; F = S·exp((r−q)T). They are not a date-varying historical curve.</li>
         <li>25Δ RR is displayed as Call IV − Put IV using source Delta bands; Delta convention remains unverified until independently confirmed.</li>
         <li>Quote structure does not prove quote freshness or executable liquidity; mark-outside-quote and extreme-IV observations remain review flags.</li>
-        <li>Raw SVI is fitted per expiration and SSVI snapshot-wide. Fits use stored vendor IV observations (median Call/Put IV per strike), not independently repriced mid quotes. Review-flagged/extreme observations remain in the robust fit; grid-based arbitrage diagnostics are not a formal global proof.</li>
+        <li>SVI/SSVI fits stored vendor IV observations, not independently repriced mid quotes. Grid-based arbitrage diagnostics are not a formal global proof.</li>
       </ul>
     </section>
     <footer><span>QQQ HISTORICAL OPTIONS LAB · MODULE 03</span><span>PARQUET → PYTHON → JSON → STATIC RESEARCH UI</span></footer>
