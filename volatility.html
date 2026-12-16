@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d17">
+  <title>Volatility Surface · QQQ Quant Lab</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/volatility.css">
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-mark">Q</span><span>QQQ <b>QUANT LAB</b></span></a>
+    <nav class="vol-nav"><a href="./">OVERVIEW</a><a href="chain.html">OPTIONS CHAIN</a><span class="pulse"></span><span>MODULE 03 · VOLATILITY</span></nav>
+  </header>
+  <main class="container vol-container">
+    <section class="vol-hero">
+      <div class="eyebrow">MODULE 03 · IMPLIED VOLATILITY RESEARCH</div>
+      <div class="vol-title-row"><div><h1>Volatility <span>Surface</span></h1><p class="lead">Historical QQQ EOD volatility structure, smile, skew and maturity term structure.</p></div><span id="data-status" class="status pending">WAITING FOR MODULE 3 EXPORT</span></div>
+      <div class="hero-tags"><span>PARQUET-DERIVED</span><span>QUOTE-SCREENED</span><span>RESEARCH / NOT A SIGNAL</span></div>
+    </section>
+
+    <section class="panel vol-controls">
+      <div class="section-head"><div><div class="eyebrow">SNAPSHOT CONTROL</div><h2>Research slice</h2></div><a class="explorer-link" href="chain.html">OPEN CHAIN ↗</a></div>
+      <div class="control-grid">
+        <label>SNAPSHOT DATE<select id="snapshot-date"><option value="">Waiting for export…</option></select></label>
+        <label>EXPIRATION<select id="expiration-select"><option value="">Select snapshot first</option></select></label>
+        <label>SMILE SIDE<select id="right-select"><option value="BOTH">Call + Put</option><option value="C">Call</option><option value="P">Put</option></select></label>
+      </div>
+      <p id="load-message" class="muted small">Run notebooks/02_volatility_surface.ipynb to create the Module 3 data bundle.</p>
+    </section>
+
+    <section class="vol-metrics" id="vol-metrics">
+      <div class="metric"><span>CANDIDATE QUOTES</span><strong id="metric-candidates">—</strong></div>
+      <div class="metric"><span>EXPIRATIONS</span><strong id="metric-expiries">—</strong></div>
+      <div class="metric"><span>ATM IV PROXY</span><strong id="metric-atm">—</strong></div>
+      <div class="metric"><span>UNDERLYING / FORWARD</span><strong id="metric-forward">Not supplied</strong></div>
+    </section>
+
+    <section id="method-warning" class="method-warning">
+      <b>Methodology status</b>
+      <p>Surface and ATM outputs will appear after the Colab export. Without a synchronized QQQ underlying series, the 3D view uses Strike × DTE × IV and the ATM measure is only a source-Delta-near-0.50 proxy. SVI/SSVI calibration remains disabled.</p>
+    </section>
+
+    <section class="chart-grid">
+      <article class="panel chart-panel">
+        <div class="chart-heading"><div><div class="eyebrow">CROSS-SECTION</div><h2>Implied Volatility Smile</h2></div><span id="smile-meta" class="chart-meta">—</span></div>
+        <div id="smile-chart" class="chart-box"><p class="muted">Waiting for Module 3 export.</p></div>
+        <p class="chart-note">IV plotted against strike. Calls and puts are shown separately; a strike axis is not forward moneyness.</p>
+      </article>
+      <article class="panel chart-panel">
+        <div class="chart-heading"><div><div class="eyebrow">MATURITY STRUCTURE</div><h2>Term Structure</h2></div><span class="chart-meta">DELTA ATM PROXY</span></div>
+        <div id="term-chart" class="chart-box"><p class="muted">Waiting for Module 3 export.</p></div>
+        <p class="chart-note">Median IV for observations with |abs(source Delta) − 0.50| ≤ 0.10. This is a proxy, not spot-derived ATM IV.</p>
+      </article>
+      <article class="panel chart-panel wide-chart">
+        <div class="chart-heading"><div><div class="eyebrow">THREE-DIMENSIONAL VIEW</div><h2>Volatility Structure</h2></div><span id="surface-axis-label" class="chart-meta">STRIKE × DTE</span></div>
+        <div id="surface-chart" class="surface-box"><p class="muted">Waiting for Module 3 export.</p></div>
+        <p class="chart-note">If an underlying CSV is provided, the x-axis changes to log-forward-moneyness. Otherwise this remains an exploratory strike/expiry surface.</p>
+      </article>
+    </section>
+
+    <section class="panel fit-panel">
+      <div class="section-head"><div><div class="eyebrow">PARAMETRIC FITS</div><h2>SVI / SSVI calibration diagnostics</h2></div><span id="fit-status" class="status pending">NOT RUN</span></div>
+      <p id="fit-message" class="muted">SVI/SSVI requires a date-matched QQQ underlying close series. SVI fits total variance against log-forward-moneyness; it does not become a valid fit simply by centering strike values.</p>
+      <div id="fit-results" class="fit-results"><div class="fit-empty">No calibration report available.</div></div>
+    </section>
+
+    <section class="panel method-panel">
+      <div class="eyebrow">RESEARCH CONVENTIONS</div><h2>What this module does — and does not — claim</h2>
+      <ul>
+        <li>Uses audited rows with positive, non-crossed, two-sided Bid/Ask and positive DTE; OI = 0 and Volume = 0 are retained.</li>
+        <li>IV scaling is explicit in the notebook. The current decimal assumption (0.25 = 25%) is not independently verified against vendor documentation.</li>
+        <li>Quote structure does not prove quote freshness or executable liquidity; mark-outside-quote and extreme-IV observations remain review flags.</li>
+        <li>SVI/SSVI fits stored vendor IV observations, not independently repriced mid quotes. Grid-based arbitrage diagnostics are not a formal global proof.</li>
+      </ul>
+    </section>
+    <footer><span>QQQ HISTORICAL OPTIONS LAB · MODULE 03</span><span>PARQUET → PYTHON → JSON → STATIC RESEARCH UI</span></footer>
+  </main>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script src="assets/js/volatility.js"></script>
+</body>
+</html>

@@ -11,14 +11,14 @@
   <div class="grid-bg"></div>
   <header class="topbar">
     <a class="brand" href="./"><span class="brand-mark">Q</span><span>QQQ <b>QUANT LAB</b></span></a>
-    <div class="top-meta"><span class="pulse"></span><span>HISTORICAL RESEARCH</span><span class="version">v0.3.0</span></div>
+    <div class="top-meta"><span class="pulse"></span><span>HISTORICAL RESEARCH</span><span class="version">v0.4.0</span></div>
   </header>
   <main class="container">
     <section class="hero">
       <div class="eyebrow">OPTIONS DATA · VOLATILITY · QUANTITATIVE RESEARCH</div>
       <h1>QQQ Historical<br><span>Options Lab</span></h1>
       <p class="lead">A Parquet-first research workspace for historical QQQ options EOD data.</p>
-      <div class="hero-tags"><span>PARQUET SOURCE</span><span>PYTHON ENGINE</span><span>STATIC RESEARCH UI</span><a href="chain.html">OPEN OPTIONS EXPLORER ↗</a></div>
+      <div class="hero-tags"><span>PARQUET SOURCE</span><span>PYTHON ENGINE</span><span>STATIC RESEARCH UI</span><a href="chain.html">OPEN OPTIONS EXPLORER ↗</a><a href="volatility.html">OPEN VOLATILITY LAB ↗</a></div>
     </section>
 
     <section class="status-panel panel">
@@ -36,7 +36,7 @@
     <section class="section-block">
       <div class="section-head"><div><div class="eyebrow">RESEARCH WORKSPACE</div><h2>Three research tracks</h2></div><span class="muted small">Balanced development</span></div>
       <div class="track-grid">
-        <article class="track-card"><div class="track-number">01 / VOLATILITY</div><div class="track-icon">⌁</div><h3>Volatility Surface</h3><p>ATM IV, smile, skew, term structure and SVI/SSVI calibration.</p><span class="track-state planned">PLANNED</span></article>
+        <article class="track-card"><div class="track-number">01 / VOLATILITY</div><div class="track-icon">⌁</div><h3>Volatility Surface</h3><p>ATM IV proxy, smile, skew, term structure and conditional SVI/SSVI calibration.</p><a class="track-state track-state-link active" href="volatility.html">OPEN MODULE ↗</a></article>
         <article class="track-card"><div class="track-number">02 / EXPOSURE</div><div class="track-icon">◎</div><h3>Greeks & Exposure</h3><p>Delta, Gamma, OI, volume and clearly labeled exposure scenarios.</p><span class="track-state planned">PLANNED</span></article>
         <article class="track-card"><div class="track-number">03 / MODELING</div><div class="track-icon">∿</div><h3>Volatility Modeling</h3><p>Regime analysis, realized volatility, EWMA/GARCH and IV-RV research.</p><span class="track-state planned">PLANNED</span></article>
       </div>
@@ -75,12 +75,18 @@
       <div class="hero-tags"><span>DATE PARTITIONS</span><span>CONTRACT HISTORY</span><span>QUOTE QUALITY FLAGS</span></div>
     </section>
 
+    <section class="section-block panel explorer-callout">
+      <div class="section-head"><div><div class="eyebrow">MODULE 03 · VOLATILITY RESEARCH</div><h2>Volatility Surface Workspace</h2></div><a class="explorer-link" href="volatility.html">OPEN VOLATILITY LAB ↗</a></div>
+      <p class="muted">Analyze historical IV smile/skew, delta-near-ATM term structure and Strike–DTE–IV structure. Forward-moneyness SVI/SSVI is enabled only when a synchronized QQQ underlying series is supplied.</p>
+      <div class="hero-tags"><span>IV SMILE / SKEW</span><span>TERM STRUCTURE</span><span>SVI / SSVI DIAGNOSTICS</span></div>
+    </section>
+
     <section class="section-block panel roadmap">
       <div class="eyebrow">IMPLEMENTATION ROADMAP</div><h2>Build carefully. Validate every result.</h2>
       <div class="roadmap-list">
         <div class="roadmap-item"><span>00</span><div><b>Project Foundation & Data Audit</b><small>Parquet I/O · schema · quote quality · report</small></div><em>COMPLETED</em></div>
-        <div class="roadmap-item active"><span>01</span><div><b>Options Chain Explorer</b><small>Contract filtering and historical profile</small></div><em>IMPLEMENTED · EXPORT REQUIRED</em></div>
-        <div class="roadmap-item"><span>02</span><div><b>Volatility Surface</b><small>Smile · Skew · Term Structure · SVI</small></div><em>PLANNED</em></div>
+        <div class="roadmap-item"><span>01</span><div><b>Options Chain Explorer</b><small>Contract filtering and historical profile</small></div><em>IMPLEMENTED</em></div>
+        <div class="roadmap-item active"><span>02</span><div><b>Volatility Surface</b><small>Smile · Skew · Term Structure · conditional SVI/SSVI</small></div><em>MODULE 03 · IN PROGRESS</em></div>
         <div class="roadmap-item"><span>03</span><div><b>Greeks & Exposure</b><small>Greeks audit · OI distribution · GEX scenarios</small></div><em>PLANNED</em></div>
         <div class="roadmap-item"><span>04</span><div><b>Volatility Regime & Forecasting</b><small>Requires synchronized QQQ underlying OHLC</small></div><em>PLANNED</em></div>
       </div>
