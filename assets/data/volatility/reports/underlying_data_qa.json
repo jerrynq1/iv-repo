@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "ticker": "QQQ",
+  "rows": 239,
+  "duplicate_dates": 0,
+  "ohlc_validation": "PASS",
+  "snapshot_dates": 197,
+  "matched_snapshot_dates": 197,
+  "unmatched_snapshot_dates": [],
+  "coverage_pct": 100.0,
+  "carry_status": "ZERO_CARRY_ASSUMPTION",
+  "notes": [
+    "Underlying dates are matched exactly by calendar date.",
+    "No forward fill or interpolation is performed.",
+    "If carry inputs are absent, F=S is used under an explicit zero-carry assumption.",
+    "SVI/SSVI outputs are exploratory until rate/dividend inputs and vendor conventions are independently validated."
+  ]
+}

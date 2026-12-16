@@ -29,3 +29,12 @@
 - IV is scaled according to the explicit notebook setting; vendor units are not independently confirmed.
 - SVI/SSVI fits vendor IV observations, not independently repriced option mid quotes.
 - Numerical arbitrage diagnostics on a finite grid are warnings/checks, not a formal global proof.
+
+## QQQ Underlying Integration v0.5.0
+
+- Matched snapshot dates: 197/197
+- Coverage: 100.00%
+- Carry: ZERO_CARRY_ASSUMPTION
+- Forward formula: F = S exp((r-q)T); no date interpolation.
+- SVI/SSVI are exploratory until carry and vendor conventions are verified.
+\n\n## QQQ Underlying Integration v0.5.0\n\n- Matched snapshot dates: 197/197\n- Coverage: 100.00%\n- Carry: ZERO_CARRY_ASSUMPTION\n- Forward formula: F = S exp((r-q)T); no date interpolation.\n- SVI/SSVI are exploratory until carry and vendor conventions are verified.\n\n\n## QQQ Underlying Integration v0.5.0\n\n- Matched snapshot dates: 197/197\n- Coverage: 100.00%\n- Carry: ZERO_CARRY_ASSUMPTION\n- Forward formula: F = S exp((r-q)T); no date interpolation.\n- SVI/SSVI are exploratory until carry and vendor conventions are verified.\n
