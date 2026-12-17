@@ -1,51 +1,58 @@
 # QQQ Historical Options Lab — Module 3 Guide
 
-## What is included
+## What Module 3 contains
 
-- `notebooks/02_volatility_surface.ipynb`: Google Colab pipeline for the audited Parquet.
-- `src/qqq_lab/volatility.py`: reusable preprocessing, SVI/SSVI fitting and export functions.
-- `tests/test_volatility.py`: unit tests for screening and model functions.
-- `volatility.html` and `assets/css|js/volatility.*`: static website workspace.
-- Updated `index.html` and `assets/css/style.css`: adds the Module 3 entry point.
+- `notebooks/02_volatility_surface.ipynb`: Parquet-to-JSON export and canonical Module 3 v1.1.2 build workflow.
+- `notebooks/03_module3_p2_validation.ipynb`: report-only P2 validation workflow.
+- `src/qqq_lab/volatility.py`: data screening, Raw SVI/SSVI functions and JSON export.
+- `src/qqq_lab/research_validation.py`: calibration diagnostics, sensitivity analysis, walk-forward scoring, SSVI parameter stability and multi-resolution butterfly grid checks.
+- `src/qqq_lab/config.py`: canonical model defaults and release configuration.
+- `scripts/run_module3_pipeline.py`: canonical report/recalibration runner.
+- `volatility.html` and `assets/css|js/volatility.*`: static visualization page.
 
-## Install into the existing project
+## Data inputs and carry policy
 
-1. Keep a backup of the current `QQQ_Options_Labs` folder/repository.
-2. Open the standalone `02_volatility_surface.ipynb` in Colab (or the copy inside the ZIP).
-3. Run from top to bottom. The first setup cell asks for this Module 3 patch ZIP if it is not found in Drive, then merges the new files into `QQQ_Options_Labs` automatically. It replaces only `index.html` and `assets/css/style.css` and adds Module 3 files; it does **not** delete `assets/data/options_chain/`, `assets/data/audit_summary.json`, `chain.html` or other Module 2 files.
-4. If prompted, upload `QQQ_Historical_Options_Lab_Data_Audit_v0.2.zip` (it must contain `audited_rows.parquet` and `audit_summary.json`).
-6. The notebook creates `assets/data/volatility/manifest.json`, one JSON shard per snapshot date, and reports under `reports/module3/`.
-7. Download the generated website update ZIP and merge it into the local repository. Commit/push all Module 3 web files to GitHub.
+The raw Parquet remains unchanged and is not served to the browser. The notebook reads the audited Parquet and writes JSON shards into `assets/data/volatility/`.
 
-## Data conventions and limitations
+An exact-date QQQ underlying CSV is required for forward moneyness and SVI/SSVI. It must contain `date,close`. Optional `risk_free_rate` and `dividend_yield` columns are continuously compounded annual decimals and are used per date when supplied. Missing columns or cells fall back to the explicit research defaults in `src/qqq_lab/config.py`: `r=0.0005`, `q=0.0094`. These are user-supplied constant 2011 approximations, not verified daily historical curves. The pipeline performs exact-date matching only and does not forward-fill.
 
-- Source rows are not overwritten. The model candidate frame is a separate filtered copy.
-- Candidate rows require a positive, non-crossed, two-sided Bid/Ask, valid positive strike, valid positive IV and positive calendar DTE. Existing `surface_candidate_preliminary` is also respected when present.
-- OI = 0 and Volume = 0 are retained. No minimum OI/Volume filter is applied.
-- No default spread threshold is applied (`MAX_SPREAD_PCT_MID=None`); test a spread cap only as a separate sensitivity run.
-- `IV_SCALE=1.0` assumes stored IV is decimal (0.25 = 25%). The vendor convention has not been independently confirmed; change to `0.01` only if vendor documentation says raw IV is percentage points.
-- Without date-matched QQQ underlying prices, the 3D chart is Strike × DTE × IV and the ATM reading is only the median IV of observations with `|abs(Delta)-0.50| <= 0.10`. It is not a true spot/forward ATM measure.
-- To enable forward moneyness and SVI/SSVI, provide `inputs/QQQ_underlying_daily.csv` with `date,close`; optional `risk_free_rate,dividend_yield` are continuously compounded annual decimals. If omitted, the notebook uses zero rates/yield and records that assumption.
-- SVI/SSVI are fits to stored vendor IV observations, not independently repriced bid/ask prices. They require at least seven unique strikes per SVI slice and at least three usable expiries for SSVI.
-- The raw-SVI butterfly `g(k)` and wing-slope tests are finite-grid diagnostics. They are not a proof of global static-arbitrage freedom. SSVI sufficient-condition checks are reported over the observed maturity range; read the diagnostics rather than treating `FIT_OK` as automatic approval.
-- 1,478 records are same-day expiration records according to the audit; they are retained in audit artifacts but excluded from positive-DTE surface candidates.
-- The audited dataset reported 11,126 IV values below 5% and 4,383 above 100% under the decimal assumption. Extreme values are flagged and retained; no arbitrary IV cap is applied by default.
+- `IV_SCALE=1.0` assumes stored IV is decimal (0.25 = 25%). The vendor convention remains unverified.
+- OI=0 and Volume=0 are retained; neither is used as a filter.
+- Same-day/expired contracts are excluded from positive-DTE calibration slices but remain in the audited source.
+- Source Delta convention is unverified; ATM, RR25 and BF25 outputs are labelled as proxies.
+- Raw SVI requires at least seven unique screened strikes. SSVI requires at least three usable expiries.
+- `FIT_OK` means the optimizer converged. It does not certify arbitrage-free behavior.
+- Raw SVI butterfly grids, SSVI calendar grids and SSVI sufficient-condition checks are bounded diagnostics, not a proof over all strikes/maturities.
 
-## Website paths
+## Rebuild and validation
 
-The static page expects:
+From the repository root:
 
-- `volatility.html`
-- `assets/css/volatility.css`
-- `assets/js/volatility.js`
-- `assets/data/volatility/manifest.json`
-- `assets/data/volatility/days/YYYY-MM-DD.json`
+```bash
+PYTHONPATH=src python scripts/run_module3_pipeline.py
+```
 
-The notebook builds these JSON files from the audited Parquet and packages a full Module 3 update ZIP containing the page, source, notebook and daily JSON shards. Extract that ZIP over the local repository folder before committing. GitHub Pages does not execute Python or read Parquet.
+The default is report-only and does not rewrite daily JSON shards. After generating new daily JSON from the notebook, back up `assets/data/volatility/` and run:
 
-## Validation performed on this package
+```bash
+PYTHONPATH=src python scripts/run_module3_pipeline.py --recalibrate
+```
 
-- Python syntax compilation: pass.
-- Notebook JSON schema validation and code-cell compilation: pass.
-- Unit tests: 6 passed.
-- Full Parquet pipeline: not executed in this build environment because PyArrow is unavailable here. Run the notebook in Colab to execute it against your actual audited Parquet and validate the resulting row/shard counts.
+The recalibration runner requires `inputs/QQQ_underlying_daily.csv`. It runs the same Raw SVI IV-space engine for production and sensitivity, recalibrates SSVI, refreshes QA/manifest hashes, then generates P2 diagnostics.
+
+Run QA:
+
+```bash
+PYTHONPATH=src pytest -q
+python -m compileall -q src scripts tests
+for f in assets/js/*.js; do node --check "$f"; done
+```
+
+## Website and deployment
+
+The static pages in this source archive are at the repository root: `index.html`, `chain.html`, `volatility.html`. The website consumes:
+
+- `assets/data/options_chain/manifest.json`, daily shards and contract-history buckets.
+- `assets/data/volatility/manifest.json`, `days/*.json`, `analytics/history.json` and research reports.
+
+GitHub Pages serves static assets only. Deploy the generated files to the same root/folder configured in repository Pages settings. Verify the live site after pushing; a local ZIP build does not itself deploy GitHub Pages.

@@ -6,8 +6,24 @@
   const state = {
     manifest: null, currentDateRows: [], filteredRows: [], page: 1,
     selectedRecord: null, dayCache: new Map(), historyCache: new Map(),
-    pageSize: 50, loadingDay: false,
+    pageSize: 50, loadingDay: false, dayRequestId: 0, historyRequestId: 0,
+    dayAbortController: null, historyAbortController: null, filterTimer: null,
   };
+  const DAY_CACHE_LIMIT = 3;
+  const HISTORY_CACHE_LIMIT = 4;
+
+  function cacheGet(cache, key) {
+    if (!cache.has(key)) return undefined;
+    const value = cache.get(key);
+    cache.delete(key); cache.set(key, value); // refresh LRU position
+    return value;
+  }
+
+  function cacheSet(cache, key, value, limit) {
+    if (cache.has(key)) cache.delete(key);
+    cache.set(key, value);
+    while (cache.size > limit) cache.delete(cache.keys().next().value);
+  }
 
   const number = value => {
     if (value === null || value === undefined || value === '') return '—';
@@ -30,8 +46,9 @@
     node.className = `status ${kind}`;
   }
 
-  async function fetchJson(path) {
-    const response = await fetch(`${DATA_ROOT}/${path}`, {cache:'no-store'});
+  async function fetchJson(path, signal) {
+    // Revalidate cached static assets instead of forcing a full no-store download.
+    const response = await fetch(`${DATA_ROOT}/${path}`, {cache:'no-cache', signal});
     if (!response.ok) throw new Error(`Unable to load ${path} (HTTP ${response.status})`);
     return response.json();
   }
@@ -79,8 +96,16 @@
   }
 
   function bindControls() {
-    ['expiration-filter','right-filter','quote-filter','quality-filter','strike-min','strike-max','contract-search','sort-by','review-only','page-size']
-      .forEach(id => $(id).addEventListener('input', () => { state.page = 1; applyFilters(); }));
+    const filterIds = ['expiration-filter','right-filter','quote-filter','quality-filter','strike-min','strike-max','contract-search','sort-by','review-only','page-size'];
+    filterIds.forEach(id => {
+      $(id).addEventListener('input', () => {
+        state.page = 1;
+        if (id === 'contract-search') {
+          clearTimeout(state.filterTimer);
+          state.filterTimer = setTimeout(applyFilters, 110);
+        } else applyFilters();
+      });
+    });
     $('reset-filters').addEventListener('click', resetFilters);
     $('prev-page').addEventListener('click', () => { if (state.page > 1) { state.page--; renderTable(); }});
     $('next-page').addEventListener('click', () => {
@@ -100,18 +125,26 @@
 
   async function loadDay() {
     const date = $('snapshot-date').value;
-    if (!date || state.loadingDay) return;
+    if (!date) return;
+    const requestId = ++state.dayRequestId;
+    state.dayAbortController?.abort();
+    const controller = new AbortController();
+    state.dayAbortController = controller;
     state.loadingDay = true;
     setStatus(`LOADING ${date}`, 'loading');
     $('table-title').textContent = `Options Chain · ${date}`;
     try {
-      let payload = state.dayCache.get(date);
+      let payload = cacheGet(state.dayCache, date);
       if (!payload) {
         const dayMeta = state.manifest.days.find(day => day.date === date);
         if (!dayMeta) throw new Error(`Snapshot ${date} is not in the manifest.`);
-        payload = await fetchJson(dayMeta.file);
-        state.dayCache.set(date, payload);
+        payload = await fetchJson(dayMeta.file, controller.signal);
+        if (requestId !== state.dayRequestId || date !== $('snapshot-date').value) return;
+        cacheSet(state.dayCache, date, payload, DAY_CACHE_LIMIT);
       }
+      // A more recent date selection supersedes this request even if the old
+      // request completed from cache while a network request was in flight.
+      if (requestId !== state.dayRequestId || date !== $('snapshot-date').value) return;
       state.currentDateRows = Array.isArray(payload.records) ? payload.records : [];
       const expirations = [...new Set(state.currentDateRows.map(row => row.expiration).filter(Boolean))].sort();
       const expirySelect = $('expiration-filter');
@@ -125,9 +158,15 @@
       setStatus(`DATA READY · ${date}`, 'pass');
       state.page = 1; applyFilters();
     } catch (error) {
+      if (requestId !== state.dayRequestId || error.name === 'AbortError') return;
       setStatus('SNAPSHOT LOAD ERROR', 'error');
       setEmptyRow(error.message);
-    } finally { state.loadingDay = false; }
+    } finally {
+      if (requestId === state.dayRequestId) {
+        state.loadingDay = false;
+        state.dayAbortController = null;
+      }
+    }
   }
 
   function applyFilters() {
@@ -268,20 +307,44 @@
   }
 
   async function loadHistory(contractId) {
-    if (!contractId) { $('history-message').textContent = 'Enter an exact Contract ID.'; return; }
+    const requestId = ++state.historyRequestId;
+    state.historyAbortController?.abort();
+    state.historyAbortController = null;
+    if (!contractId) {
+      $('history-message').textContent = 'Enter an exact Contract ID.';
+      return;
+    }
     const historyMeta = state.manifest?.history;
-    if (!historyMeta || !historyMeta.bucket_count) { $('history-message').textContent = 'Contract history index is unavailable.'; return; }
+    if (!historyMeta || !historyMeta.bucket_count) {
+      $('history-message').textContent = 'Contract history index is unavailable.';
+      return;
+    }
     const bucketNo = fnvBucket(contractId, Number(historyMeta.bucket_count));
     const bucketMeta = historyMeta.buckets.find(item => Number(item.bucket) === bucketNo);
-    if (!bucketMeta) { $('history-message').textContent = 'No history bucket found.'; return; }
+    if (!bucketMeta) {
+      $('history-message').textContent = 'No history bucket found.';
+      return;
+    }
+
+    const controller = new AbortController();
+    state.historyAbortController = controller;
     try {
       $('history-message').textContent = 'Loading contract history…';
-      let payload = state.historyCache.get(bucketNo);
-      if (!payload) { payload = await fetchJson(bucketMeta.file); state.historyCache.set(bucketNo, payload); }
+      let payload = cacheGet(state.historyCache, bucketNo);
+      if (!payload) {
+        payload = await fetchJson(bucketMeta.file, controller.signal);
+        if (requestId !== state.historyRequestId) return;
+        cacheSet(state.historyCache, bucketNo, payload, HISTORY_CACHE_LIMIT);
+      }
+      if (requestId !== state.historyRequestId) return;
       const history = payload.contracts?.[contractId];
       if (!history || !history.length) {
         $('history-message').textContent = `Contract ID ${contractId} was not found in this dataset.`;
-        $('history-body').innerHTML = '<tr><td colspan="10" class="empty-cell">Contract not found.</td></tr>';
+        $('history-body').replaceChildren();
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 10; td.className = 'empty-cell'; td.textContent = 'Contract not found.';
+        tr.appendChild(td); $('history-body').appendChild(tr);
         return;
       }
       $('history-message').textContent = `${history.length} EOD observations · ${history[0].date} → ${history[history.length-1].date}. Values shown as stored.`;
@@ -294,7 +357,10 @@
         body.appendChild(tr);
       }
     } catch (error) {
+      if (requestId !== state.historyRequestId || error.name === 'AbortError') return;
       $('history-message').textContent = error.message;
+    } finally {
+      if (requestId === state.historyRequestId) state.historyAbortController = null;
     }
   }
 

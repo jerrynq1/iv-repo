@@ -1,6 +1,6 @@
 {
-  "module_version": "1.0.2",
-  "generated_at_utc": "2026-12-16T18:05:21.780226+00:00",
+  "module_version": "1.1.2",
+  "generated_at_utc": "2026-12-17T04:37:57.650942+00:00",
   "source": {
     "file": "audited_rows.parquet",
     "sha256": "753c75cfe7530cfe765ecdc2bdec7a83d35a16c2eacc904d820460122fc9a66d",
@@ -39,16 +39,16 @@
     "underlying_available": true,
     "surface_axis": "log_forward_moneyness",
     "forward_formula": "F = S * exp((r - q) * T)",
-    "rate_dividend_note": "User-supplied 2011 approximations: 3M T-bill r=0.05% (0.0005), QQQ dividend yield q=0.94% (0.0094). Applied as continuously compounded annual decimals to every 2011 snapshot; not a date-varying historical curve.",
+    "rate_dividend_note": "Per-date CSV carry columns are used when present. Missing columns or values fall back to the explicit user-supplied constant approximations r=0.0005 and q=0.0094; these are not verified daily historical curves.",
     "underlying_ticker": "QQQ",
     "underlying_match_count": 197,
     "underlying_unmatched_snapshot_dates": [],
     "underlying_coverage_pct": 100.0,
     "underlying_ohlc_validated": true,
-    "carry_status": "USER_SUPPLIED_APPROXIMATION",
+    "carry_status": "CSV_DAILY_INPUT_OR_USER_SUPPLIED_DEFAULT_APPROXIMATION",
     "calibration_enabled": true,
     "delta_convention_status": "SOURCE_DELTA_UNVERIFIED",
-    "carry_basis": "Constant 2011 research approximation supplied by user; not a date-varying historical curve",
+    "carry_basis": "Per-date CSV inputs where present, otherwise user-supplied constant 2011 research approximations",
     "risk_free_rate_annual_decimal": 0.0005,
     "risk_free_rate_pct": 0.05,
     "dividend_yield_annual_decimal": 0.0094,
@@ -61,1387 +61,1393 @@
       "max_spread_pct_mid": 0.25,
       "exclude_existing_review_flag": true
     },
-    "calibration_note": "Original market observations are preserved. Screen applies only to calibration subsets; exclusions are counted in reports.",
-    "ssvi_surface_domain": "Full SSVI fitted grid is retained for visualization. Per-expiry observed calibration k-ranges are provided in support_by_expiry; outside those ranges the model is extrapolating and must be interpreted cautiously."
+    "calibration_note": "Original market observations are preserved. The screen applies only to calibration subsets; exclusions are counted in reports.",
+    "ssvi_surface_domain": "Full SSVI fitted grid is retained for visualization. Per-expiry observed calibration k-ranges are provided in support_by_expiry; outside those ranges the model is extrapolating and must be interpreted cautiously.",
+    "calibration_engine_id": "raw_svi_iv_space_v1.1.1_nfev2000",
+    "risk_free_rate_default_annual_decimal": 0.0005,
+    "dividend_yield_default_annual_decimal": 0.0094,
+    "risk_free_rate_column_supplied": false,
+    "dividend_yield_column_supplied": false,
+    "raw_svi_max_nfev": 2000
   },
   "days": [
     {
       "date": "2011-03-23",
       "file": "days/2011-03-23.json",
-      "size_bytes": 445541,
-      "sha256": "ef563fd97e49d8ef4175c021049c069b5da8f6c478ba27821b7d932ef84dd508",
+      "size_bytes": 450703,
+      "sha256": "abd6b1c9500caba03366ac81d4ec9d3cbf2e868bd2001fd1a3bc292106e1b0b8",
       "candidate_count": 804
     },
     {
       "date": "2011-03-24",
       "file": "days/2011-03-24.json",
-      "size_bytes": 466490,
-      "sha256": "e0e8141a15a64a7803fcd94d8a32e517a2801a7f8a6b8c3907b239da12c6200a",
+      "size_bytes": 472036,
+      "sha256": "ee1b35a9138479084a6547a05b76d74ceca05ab4978b07fe5035907dcd1a0315",
       "candidate_count": 826
     },
     {
       "date": "2011-03-25",
       "file": "days/2011-03-25.json",
-      "size_bytes": 450842,
-      "sha256": "8f50d1f73458b71b4e964f3ddb20a1d7c07dd8eca26f977a5aae08a07af9da59",
+      "size_bytes": 455936,
+      "sha256": "d9a0068e6a0569c796101d6da731dd87a461c632e5d2f37b9ce0b4d201f59886",
       "candidate_count": 809
     },
     {
       "date": "2011-03-28",
       "file": "days/2011-03-28.json",
-      "size_bytes": 439494,
-      "sha256": "ed3cbd13d237ad85634531ff6dc0f023455550b24234164ffafb090b1c11412f",
+      "size_bytes": 444270,
+      "sha256": "1fd39e5e372ec3cd7ee210b099dc4fbe114130bcff0ce8c0b88d351123125416",
       "candidate_count": 808
     },
     {
       "date": "2011-03-29",
       "file": "days/2011-03-29.json",
-      "size_bytes": 437022,
-      "sha256": "59136f20ccce36991327369188f75a92ae1a8242ff1d5df23d2b01e4c7b95c7c",
+      "size_bytes": 441791,
+      "sha256": "09240e2afd15846a45e0143aff3eb08991d4bb95a72a78b692080b5cef603985",
       "candidate_count": 803
     },
     {
       "date": "2011-03-30",
       "file": "days/2011-03-30.json",
-      "size_bytes": 439236,
-      "sha256": "c6240930e2b9563b9e6665d17ef0ffeb78420d822afee746da6d7d3f69125a78",
+      "size_bytes": 444005,
+      "sha256": "fe5d1edf7fb7968ea1ea6e8106ef411f1f0c37aadbfbd8fb5a420064e10fd77c",
       "candidate_count": 800
     },
     {
       "date": "2011-03-31",
       "file": "days/2011-03-31.json",
-      "size_bytes": 445541,
-      "sha256": "cee86db42f7dbbd5561b93f02a27abf37f45fa7e7e30922814c9e88a24f549ab",
+      "size_bytes": 450682,
+      "sha256": "3aff6564fc011a99d06332908136b48ed907b8a5a8d3cf7ebc75d74dbfdaedee",
       "candidate_count": 795
     },
     {
       "date": "2011-04-01",
       "file": "days/2011-04-01.json",
-      "size_bytes": 479685,
-      "sha256": "01a9d27cf7ef5516e683204359cb4e5d155e2a4564262ef2f12067de5d367d9a",
+      "size_bytes": 485154,
+      "sha256": "39c05e04c0cd401b7d05b753a343876a2d07314a41658f462e3a9cc774b0edaf",
       "candidate_count": 851
     },
     {
       "date": "2011-04-04",
       "file": "days/2011-04-04.json",
-      "size_bytes": 469169,
-      "sha256": "53f7b924069eb545cb80e03abb0037b64c6e532a5075d59d73d9fe83d91a4649",
+      "size_bytes": 474241,
+      "sha256": "ced3fdc0fb78b308270d04afe8b2d4ec6fafab367892ea6a86f07e68f7e4e572",
       "candidate_count": 849
     },
     {
       "date": "2011-04-05",
       "file": "days/2011-04-05.json",
-      "size_bytes": 457820,
-      "sha256": "fcf9e03a5e5b8b50833a254ab101a6b1e85d2154814217dc191de28630173a1d",
+      "size_bytes": 462946,
+      "sha256": "6f48128bb21ca91fdef749f4c1fa1057d8ec6590222bb710ca77175b02786637",
       "candidate_count": 833
     },
     {
       "date": "2011-04-06",
       "file": "days/2011-04-06.json",
-      "size_bytes": 458872,
-      "sha256": "2ad32a605887a52d29811ed9f5f8481dd4dba9eb9940f099ca439002e3858f46",
+      "size_bytes": 463983,
+      "sha256": "5ae13c74a9a6e1d33ab5b47a0b7ff307d188664618dc033bfacb6a0461abccbe",
       "candidate_count": 837
     },
     {
       "date": "2011-04-07",
       "file": "days/2011-04-07.json",
-      "size_bytes": 460126,
-      "sha256": "1faa35f327829374b83328cd1616e11ebe4f2d52d5db80fa340f279297d7b228",
+      "size_bytes": 465302,
+      "sha256": "b1c035696998a8f951861268c9dc712c6f15d74d040acd1bcfa862c841e1f0f3",
       "candidate_count": 835
     },
     {
       "date": "2011-04-08",
       "file": "days/2011-04-08.json",
-      "size_bytes": 448920,
-      "sha256": "d7db17d1cd80217d3544535a8cb5564e03fe7acc58fc8b69bf5d6e65628852a8",
+      "size_bytes": 454090,
+      "sha256": "3937b40b31a3a6c5d0740b5c2174eec8a32ad67a9a5fbe9f3f2c5bda9340b3ca",
       "candidate_count": 810
     },
     {
       "date": "2011-04-11",
       "file": "days/2011-04-11.json",
-      "size_bytes": 437671,
-      "sha256": "11dfb93a368eead1f008dcf445e9628e597951bdf2ff105f1e6d14176878e63c",
+      "size_bytes": 442505,
+      "sha256": "28a170128f80b3c7c20edacbbbfa8152ba6b7ea1eff25f914343776aedbfdcb1",
       "candidate_count": 803
     },
     {
       "date": "2011-04-12",
       "file": "days/2011-04-12.json",
-      "size_bytes": 435963,
-      "sha256": "2e4e4522925281969fb91d108ed774226050e38bc8a844660826b20cb7b6858f",
+      "size_bytes": 440794,
+      "sha256": "f5ffc7dbecf40f28f946a51f170cb867837f2fcf87bf2635c06ec28923f98f1a",
       "candidate_count": 800
     },
     {
       "date": "2011-04-13",
       "file": "days/2011-04-13.json",
-      "size_bytes": 435630,
-      "sha256": "12de68957865492893edeeaf7fcf9c3a3d3663edc44c5f7bb2c52b2dad5c7f7d",
+      "size_bytes": 440386,
+      "sha256": "6504fb34d0fd7b6107826f232eca9b00938d364cd63e62399f648b6abc41f77b",
       "candidate_count": 797
     },
     {
       "date": "2011-04-14",
       "file": "days/2011-04-14.json",
-      "size_bytes": 435121,
-      "sha256": "ac64c764bf7dd1087982a51ff7ddddfb3fd8c99c9d41d8ca0d0716190d5a3b2b",
+      "size_bytes": 439824,
+      "sha256": "c43351124f0455cb68d92beaff0689bcfb199f312cd72f60ff8af6197e1305a9",
       "candidate_count": 822
     },
     {
       "date": "2011-04-15",
       "file": "days/2011-04-15.json",
-      "size_bytes": 455465,
-      "sha256": "9dcff3c717331f5cfcf899ce4f6885d6f42911eb39631e73d7461c6c70fddcb0",
+      "size_bytes": 460268,
+      "sha256": "6d064557e692a72a4d1de96c1e83c72531e06cc8543d88e712d7b14925b9981e",
       "candidate_count": 848
     },
     {
       "date": "2011-04-18",
       "file": "days/2011-04-18.json",
-      "size_bytes": 490133,
-      "sha256": "a507aab2d4f672a0bc88db46c191ff5c458964eea9f8bdf250f3cf16b19fa45d",
+      "size_bytes": 495240,
+      "sha256": "13f341c12d93f537db7fdf7998bae2b8e8cd66a06afda352049c4c14f4164ea5",
       "candidate_count": 895
     },
     {
       "date": "2011-04-19",
       "file": "days/2011-04-19.json",
-      "size_bytes": 487828,
-      "sha256": "57bab2f3012b5bb33958c7c7ea175f99b6a412a1b4560db470dc863aee38092c",
+      "size_bytes": 492951,
+      "sha256": "ac72b466221949aae58cd54945e2ced7703262c2a84d0f0ee16225f1d9be06a8",
       "candidate_count": 887
     },
     {
       "date": "2011-04-20",
       "file": "days/2011-04-20.json",
-      "size_bytes": 479561,
-      "sha256": "29c5c976f7cc69d41582c25304975112ab1ec81f256d76b45042844ddea37b01",
+      "size_bytes": 484610,
+      "sha256": "5776b6ca71c326ef13a60b63cabb181ea7f39322d9ed92e79d53c21d6e050415",
       "candidate_count": 875
     },
     {
       "date": "2011-04-21",
       "file": "days/2011-04-21.json",
-      "size_bytes": 495239,
-      "sha256": "7114f7f95eb0b37ba6554a90eb589523fb2d4f4072b2a15686b753ed7fd2f5fa",
+      "size_bytes": 500681,
+      "sha256": "a45d974fb4c00676c3e5ba055da6907dc00ca7f38e00c93dcfff39d3b5998990",
       "candidate_count": 888
     },
     {
       "date": "2011-04-25",
       "file": "days/2011-04-25.json",
-      "size_bytes": 481062,
-      "sha256": "8ded8616575b46909d5703649a3c1d651bd87675a06c80e3a621c2ef0d90b07e",
+      "size_bytes": 486149,
+      "sha256": "3c4e3e739226ee848952f3249a5a9b4378f3006c823bf80219d9d8098a89e87a",
       "candidate_count": 889
     },
     {
       "date": "2011-04-26",
       "file": "days/2011-04-26.json",
-      "size_bytes": 482666,
-      "sha256": "a73c1678897da1bdd9617b85565d7ca2c6e05fbee006eae4d322fd7a98a80f3e",
+      "size_bytes": 487786,
+      "sha256": "db97c3aece88dea4eb6db5d2cf1efbda9674515068b840b5c16c28be5892baca",
       "candidate_count": 892
     },
     {
       "date": "2011-04-27",
       "file": "days/2011-04-27.json",
-      "size_bytes": 486516,
-      "sha256": "942e63948a3bcd3c4305319bc8957d05e095e3627ac5cfcfa71a367bd8c049ea",
+      "size_bytes": 491664,
+      "sha256": "cdbf55515746433db7293f081bf0fec6b230d4c3b26775b7232e679042627cbf",
       "candidate_count": 889
     },
     {
       "date": "2011-04-28",
       "file": "days/2011-04-28.json",
-      "size_bytes": 500508,
-      "sha256": "61e7ea6e1c99d8b69917b5552a27da95b44c0503d844a433f76f84927ab64dc2",
+      "size_bytes": 505838,
+      "sha256": "ffa23e86ce480a1613055b2d58a035dc2336220ee7c035cc3f8cf5b08e2e5416",
       "candidate_count": 904
     },
     {
       "date": "2011-04-29",
       "file": "days/2011-04-29.json",
-      "size_bytes": 492767,
-      "sha256": "215b6fb315a771d14a9fa5b294bd0399edd51665b13a00340aed579c46d5b968",
+      "size_bytes": 498183,
+      "sha256": "363ce8f72d18d6a217736f1ff8da0c4881b59ba8876914e61d036a3056553817",
       "candidate_count": 878
     },
     {
       "date": "2011-05-02",
       "file": "days/2011-05-02.json",
-      "size_bytes": 486991,
-      "sha256": "1272713edbf17230cd3501edfe39c8f40ce81493fb7890d48e44c1be931a1c19",
+      "size_bytes": 492111,
+      "sha256": "41164d1a47c44c26c0c249c75667df7df42a2f7322564dd0d697013cce3630e8",
       "candidate_count": 881
     },
     {
       "date": "2011-05-03",
       "file": "days/2011-05-03.json",
-      "size_bytes": 486872,
-      "sha256": "80dbb49ee9c2a72d2a18a8e12b223ead929b33c70249cc4a2f031be56dff311f",
+      "size_bytes": 491944,
+      "sha256": "83c621bf374b17d8f529109bb9322e9030f59ff312dc3dcae218c0630b6bc405",
       "candidate_count": 886
     },
     {
       "date": "2011-05-04",
       "file": "days/2011-05-04.json",
-      "size_bytes": 476041,
-      "sha256": "48169bdc54f7df739e54eb97be9c53ae66eefe977ca68d088669663e812c3f2f",
+      "size_bytes": 481187,
+      "sha256": "2b00baffcaf4aaccc35cc8a797b4d7cc3cb08b4dabd8f0b5c3a1c8b819cef000",
       "candidate_count": 882
     },
     {
       "date": "2011-05-05",
       "file": "days/2011-05-05.json",
-      "size_bytes": 506191,
-      "sha256": "08fe16e0747ef823f2d6f5894bbb9e69eef74c5d8798ef3eac98a8f21fd13415",
+      "size_bytes": 511657,
+      "sha256": "234238fe9ce6750e76791cf768242767c3fa56ce943d38bba9e693beb72dbdc0",
       "candidate_count": 917
     },
     {
       "date": "2011-05-06",
       "file": "days/2011-05-06.json",
-      "size_bytes": 485600,
-      "sha256": "999d2f46c78b43a00af2d1f42d569bc04beef36626372f620c66069801aac5b5",
+      "size_bytes": 490921,
+      "sha256": "cf0f16585523a225d9c027db1cafb90abe2496405367f74cc75c1a2b613334b3",
       "candidate_count": 881
     },
     {
       "date": "2011-05-09",
       "file": "days/2011-05-09.json",
-      "size_bytes": 477067,
-      "sha256": "bb0275e249bc292850f29e2a85db6c85dcb5a5bf67596f44deeb013fe4b021c5",
+      "size_bytes": 482222,
+      "sha256": "12da0115ef7c6978bd4603b3ffc6c7c5843ba7f5e7e53a41773c8ddce55d42ec",
       "candidate_count": 872
     },
     {
       "date": "2011-05-10",
       "file": "days/2011-05-10.json",
-      "size_bytes": 477622,
-      "sha256": "f3c9d450865c4ad49edd357d3a0d7cbc1ecba8fee8212d2394571fbd78195b3f",
+      "size_bytes": 482846,
+      "sha256": "cce322c658a1a8c99b72712ad840b353f6a893a3ac11b1e4900ff0e99cf8404a",
       "candidate_count": 866
     },
     {
       "date": "2011-05-11",
       "file": "days/2011-05-11.json",
-      "size_bytes": 477132,
-      "sha256": "bca512f4978cb889fea8d856d7c80ff248e504355e1466b1adcc6032ae167b87",
+      "size_bytes": 482196,
+      "sha256": "24cc558df7d17ecf28da7991e1241f395728a9b0927a764696fa961e428c30ee",
       "candidate_count": 864
     },
     {
       "date": "2011-05-12",
       "file": "days/2011-05-12.json",
-      "size_bytes": 477223,
-      "sha256": "eeb96a9c95149ac782a9da5cf7df24a6c74fb1f3dfe3d6da4bc5dd1094d169da",
+      "size_bytes": 482349,
+      "sha256": "62cf21c5ca16bd956a27fbf22b87bb11f335053ef72b585d79e0058c870a6604",
       "candidate_count": 864
     },
     {
       "date": "2011-05-13",
       "file": "days/2011-05-13.json",
-      "size_bytes": 454480,
-      "sha256": "9540bd3aa18913ff7db88b1885db3f5318034b7e7d23d205a310bd79244f304c",
+      "size_bytes": 459649,
+      "sha256": "17f7a74291860891f99cec95c5a969722f87260a3bf9badc261361f5b5fceb61",
       "candidate_count": 832
     },
     {
       "date": "2011-05-16",
       "file": "days/2011-05-16.json",
-      "size_bytes": 448082,
-      "sha256": "c916b2a6accdfc6aea991afd0d147068a95b03ce56d006b75b41144f38adfac1",
+      "size_bytes": 452915,
+      "sha256": "be06687e2978f612064cc4a1d01678955a3d379c13bc2c8cc53aa7817adf03fb",
       "candidate_count": 828
     },
     {
       "date": "2011-05-17",
       "file": "days/2011-05-17.json",
-      "size_bytes": 441466,
-      "sha256": "bed6210dd7230dee8734ab352384fbc855dc5b624bb15b7fd5350221ee2dc522",
+      "size_bytes": 446290,
+      "sha256": "cbc73e8ce1e6fbde110ce58f31a47c8c6dd6261683f628c2b27f05446de426f1",
       "candidate_count": 824
     },
     {
       "date": "2011-05-18",
       "file": "days/2011-05-18.json",
-      "size_bytes": 448678,
-      "sha256": "d0a799a06fd60698fc044db80eba7d371c0832b9c17c028d39a79c2610cdbf27",
+      "size_bytes": 453493,
+      "sha256": "fd4f6ee8a201d073ab03ee944835b696fda90376f8cfe63b7f94472d031640f5",
       "candidate_count": 826
     },
     {
       "date": "2011-05-19",
       "file": "days/2011-05-19.json",
-      "size_bytes": 463446,
-      "sha256": "bdd2c809970d3b99be22f5bd0a30fee22b65ee71edaf761ee2a1551511b27618",
+      "size_bytes": 468553,
+      "sha256": "ad744dfa062d7895c8c90b887360d26611bb61e7d4a280e3e956f086918acaa8",
       "candidate_count": 843
     },
     {
       "date": "2011-05-20",
       "file": "days/2011-05-20.json",
-      "size_bytes": 466807,
-      "sha256": "7cdc608a93bc01648e5987869daf5389b9e37bb9a5dc7c6e0c0de71264412d3a",
+      "size_bytes": 472006,
+      "sha256": "214697df090b244d8ff1d96f1a8a36253aefe181fe00c75054ad8ee7e4fd967a",
       "candidate_count": 845
     },
     {
       "date": "2011-05-23",
       "file": "days/2011-05-23.json",
-      "size_bytes": 476834,
-      "sha256": "644d52e625a9a74370f69f0f6a191662f50cdc8bd17378c1187349d4d06d7911",
+      "size_bytes": 481993,
+      "sha256": "f3166c131fbd08179ce008aba7935c828a63690199e12079a9c57fd777590883",
       "candidate_count": 878
     },
     {
       "date": "2011-05-24",
       "file": "days/2011-05-24.json",
-      "size_bytes": 473411,
-      "sha256": "cdd86e0daccab38cf4b854d0a31c8d1a85717cec99da503679eff44a0e271a37",
+      "size_bytes": 478534,
+      "sha256": "c0712836263e58e5fdb4d259d4b4ab0ae3cdb01ecb48d8a504523b953ce7481a",
       "candidate_count": 869
     },
     {
       "date": "2011-05-25",
       "file": "days/2011-05-25.json",
-      "size_bytes": 470388,
-      "sha256": "949ff9abdcf03a9082d5276c8524b2ffc0131be9c1db99b313c2fa6d46b08861",
+      "size_bytes": 475544,
+      "sha256": "c61e63f54d50bd9c32751332891f6c9ca81c1f2dbf4e6d7721e246900c02b314",
       "candidate_count": 864
     },
     {
       "date": "2011-05-26",
       "file": "days/2011-05-26.json",
-      "size_bytes": 494550,
-      "sha256": "4b0d5c150fc2aeb41dfce89f36e4c7f578c7f0133ca936b93e70d6cc229a4ded",
+      "size_bytes": 499980,
+      "sha256": "e35e31ad71e8780cd57eb93b794faf5acb4d2b5d7791f05ba220f11c0ee076a4",
       "candidate_count": 887
     },
     {
       "date": "2011-05-27",
       "file": "days/2011-05-27.json",
-      "size_bytes": 475007,
-      "sha256": "7360b6d94086baedbf447f67b49907ff28f1921c33eccdbf844975a4db5d3d89",
+      "size_bytes": 480589,
+      "sha256": "2a90f756c02f3297c2473269461bc8cf45a78802610789e1e0ab135f1c4e2fae",
       "candidate_count": 857
     },
     {
       "date": "2011-05-31",
       "file": "days/2011-05-31.json",
-      "size_bytes": 459479,
-      "sha256": "573d2f0d162817ffab052ed6dec5a260fb69d8e00ea943910ec9487f7a370be7",
+      "size_bytes": 464663,
+      "sha256": "884975f7bf59b6bb7db95f9e09d6024e832e397419cc0e0bbe5c2a1500fad8f9",
       "candidate_count": 849
     },
     {
       "date": "2011-06-01",
       "file": "days/2011-06-01.json",
-      "size_bytes": 466117,
-      "sha256": "b2ad12cd9f0c483debfc3b8546c8c69437999bdccde9c195789fc9f27c1ee62c",
+      "size_bytes": 471273,
+      "sha256": "99f74afd3eef1700eb79a8414b6d2e0f558279187e1cf3fc2bc5b9f9b317ec4f",
       "candidate_count": 857
     },
     {
       "date": "2011-06-02",
       "file": "days/2011-06-02.json",
-      "size_bytes": 485785,
-      "sha256": "9ee262e26e177102c3df4d9a59fb7e722a527598682adbef0740ceb8eb50d2bd",
+      "size_bytes": 491260,
+      "sha256": "003b129791e743289ab22ccef4f8d57202a739ca5c830dacfb0ec1d4ebea5092",
       "candidate_count": 882
     },
     {
       "date": "2011-06-03",
       "file": "days/2011-06-03.json",
-      "size_bytes": 467556,
-      "sha256": "f71d396fbfc72e8fef6bff00db5261c72385c394fe871dc67d7dfcd9164fa523",
+      "size_bytes": 473106,
+      "sha256": "32c34b0d921c8f02f2bba0e8c4e7e2f4176901ff83f24454d1573f867440f471",
       "candidate_count": 847
     },
     {
       "date": "2011-06-06",
       "file": "days/2011-06-06.json",
-      "size_bytes": 463927,
-      "sha256": "958cb35e73910a2ababf52d9b1cb9afbf2e2a29d740e6f3a4ea99e92d5bd6f8c",
+      "size_bytes": 469095,
+      "sha256": "3e58ce5566dea704992b3f43d5e528b4097e58a7bbb3053e37c478592194610f",
       "candidate_count": 847
     },
     {
       "date": "2011-06-07",
       "file": "days/2011-06-07.json",
-      "size_bytes": 467820,
-      "sha256": "3c789280a0e96010d299f2c17dc4b792f773e070ce401b8308cb3d81371f7654",
+      "size_bytes": 473056,
+      "sha256": "31d3873a19211c8e1862dc46575bf988331dbfbc85b728db6c140f4608a66590",
       "candidate_count": 842
     },
     {
       "date": "2011-06-08",
       "file": "days/2011-06-08.json",
-      "size_bytes": 457082,
-      "sha256": "2ac416ea79c493503d62d0bf52e4058e52707456fdc081b3108d369d81258254",
+      "size_bytes": 462236,
+      "sha256": "6881a5781510dc799be10dfc1f8ddd6d5b744c19f8d608891b1e573c678010ae",
       "candidate_count": 837
     },
     {
       "date": "2011-06-09",
       "file": "days/2011-06-09.json",
-      "size_bytes": 455637,
-      "sha256": "f1f6052ed46ab4c05488867bb4ce1f1a5d03227f9b14fb1d6a2291a8027ee4fc",
+      "size_bytes": 460765,
+      "sha256": "b6c222aa11922532a4c82626261faffbac0d7b32fac0bef93d5b680da09d2c76",
       "candidate_count": 836
     },
     {
       "date": "2011-06-10",
       "file": "days/2011-06-10.json",
-      "size_bytes": 445514,
-      "sha256": "cb28967a48cb367395ac32b4eff187e660c7e0260bef53316626b9c7ac4c441d",
+      "size_bytes": 450620,
+      "sha256": "66c01feee41c8614bc7ff9eaa81f9c9c5d3144abd52e3254e91127dba55ab3e6",
       "candidate_count": 811
     },
     {
       "date": "2011-06-13",
       "file": "days/2011-06-13.json",
-      "size_bytes": 436710,
-      "sha256": "9456d0aea9a54c79126f231970013e9c2343b4259b23842d6dd838a0f3ed313e",
+      "size_bytes": 441526,
+      "sha256": "c2d7ca947a82d1a97cd3621013670dc71ddfe0a2b6c82e3ac44bd587a0473d9a",
       "candidate_count": 805
     },
     {
       "date": "2011-06-14",
       "file": "days/2011-06-14.json",
-      "size_bytes": 434400,
-      "sha256": "41dffa5d95b5e809b711c4fbb0873e41141e500f0adf67ea86b1399cad4db36d",
+      "size_bytes": 439242,
+      "sha256": "63730aabf612ed57670dfb785dc53ba0a6e6fc63804ea9f2be74a0e75b77f1f9",
       "candidate_count": 804
     },
     {
       "date": "2011-06-15",
       "file": "days/2011-06-15.json",
-      "size_bytes": 447139,
-      "sha256": "b3b147bc972fdbe4b74e9509feeed47d8b787c9ffae6d9b47e4da59d2388455a",
+      "size_bytes": 451940,
+      "sha256": "faec41378159c82a08265c5d01ea40341d4ed4afa1c228970bf14a7d407c0749",
       "candidate_count": 813
     },
     {
       "date": "2011-06-16",
       "file": "days/2011-06-16.json",
-      "size_bytes": 460115,
-      "sha256": "7d250f5a2bc42ce969faf697010a22824a19e89857b985ff913ff3b660a03301",
+      "size_bytes": 465179,
+      "sha256": "1ce6cb95a8f36e20213ece79fd04ca8c040843880781c0b716ac7020276eca85",
       "candidate_count": 840
     },
     {
       "date": "2011-06-17",
       "file": "days/2011-06-17.json",
-      "size_bytes": 463005,
-      "sha256": "77530fc8fe423822ba4aa4e7db963c0f76df02809e9539e72b0e9349ffb1d673",
+      "size_bytes": 468228,
+      "sha256": "e85bfa24d2b965588a6c7786a06af181f2faa2f44db80bb0f1ecf6b1997a1298",
       "candidate_count": 838
     },
     {
       "date": "2011-06-20",
       "file": "days/2011-06-20.json",
-      "size_bytes": 470728,
-      "sha256": "d913908e127758cdab344e5a8905095afac5205a998744b4df1ee4dc212bf3c2",
+      "size_bytes": 475864,
+      "sha256": "56d52d891bb602d86ebbdf430f7870f3dc66e94b90058d901f6484c21ba88813",
       "candidate_count": 858
     },
     {
       "date": "2011-06-21",
       "file": "days/2011-06-21.json",
-      "size_bytes": 474769,
-      "sha256": "beb2cd96fbc037fac4d76a4a8119982f3c72a27f003076b5e52e3d484a11ad0c",
+      "size_bytes": 479922,
+      "sha256": "03b89f2f6cf1f53984c0ca473e34285b28fd068558d3a9daa627ff2340c169ec",
       "candidate_count": 867
     },
     {
       "date": "2011-06-22",
       "file": "days/2011-06-22.json",
-      "size_bytes": 473578,
-      "sha256": "cb2e19ceddc224d77f795ce413db011f26b86b1ec5c19e23bbf7f3cf43150596",
+      "size_bytes": 478716,
+      "sha256": "53523433452c08d9c54ec6867705ab59c5feae81a607de41ed5e6142b983d22c",
       "candidate_count": 856
     },
     {
       "date": "2011-06-23",
       "file": "days/2011-06-23.json",
-      "size_bytes": 487693,
-      "sha256": "b0e9213db940d1553341b97f45fdee8da0c8dbda3a05fa2551aafa9ef21b4af0",
+      "size_bytes": 493127,
+      "sha256": "8d9af1a9f55f3dba18862bb75cdaf10ce4e7df58e18b732d71a9d0ae85c4f3a6",
       "candidate_count": 884
     },
     {
       "date": "2011-06-24",
       "file": "days/2011-06-24.json",
-      "size_bytes": 474344,
-      "sha256": "e051a0a4b4b04dced8f557dabaf3ae9c20413254d7d1cc08f0de5cb46b8448da",
+      "size_bytes": 479516,
+      "sha256": "453b27beaa3ac41296d1b7da1d786bbddd8c6862f1bd35c5e72c5b0401a60440",
       "candidate_count": 870
     },
     {
       "date": "2011-06-27",
       "file": "days/2011-06-27.json",
-      "size_bytes": 466861,
-      "sha256": "f186867ee9220fbf4c5373c25da69dcc64213621dcb514b9f4e20560d078623c",
+      "size_bytes": 471670,
+      "sha256": "2171e3f137d403d99fb45451f0fdb29adf8ee2f3eafe3c86284490f6e16e37fd",
       "candidate_count": 867
     },
     {
       "date": "2011-06-28",
       "file": "days/2011-06-28.json",
-      "size_bytes": 464066,
-      "sha256": "7d93eeca009ec6d77d53e2974c414f778072e94830f72646c6a227b52ed55183",
+      "size_bytes": 468727,
+      "sha256": "e2612dce6ccc7b0cbd7fa4c89a1910715a5c0fe32773463984e4d5dd7ee72381",
       "candidate_count": 863
     },
     {
       "date": "2011-06-29",
       "file": "days/2011-06-29.json",
-      "size_bytes": 461016,
-      "sha256": "9590d38bedcf2a2e4a865d9b20f68b19e2e9d790ba4424cfae66f5068d4db9cd",
+      "size_bytes": 465799,
+      "sha256": "b17f8ea16dfbcbd1161780dabcaf0a21537c890e3f5ade7b3dccd585d0186011",
       "candidate_count": 852
     },
     {
       "date": "2011-06-30",
       "file": "days/2011-06-30.json",
-      "size_bytes": 453541,
-      "sha256": "9651522a7a9cb17a6c97711f9205a7c8248d25f7590dc9c10a64e234cc8286ee",
+      "size_bytes": 458537,
+      "sha256": "9ce4c014e470fd25cd6370920759074bf5c45d5aba7141805d781903f0e55cd5",
       "candidate_count": 825
     },
     {
       "date": "2011-07-01",
       "file": "days/2011-07-01.json",
-      "size_bytes": 487027,
-      "sha256": "f04e6ca17d4cd1ebb48584c3c01956b84a8b599b4fc0684212158dab1e664f39",
+      "size_bytes": 492492,
+      "sha256": "0ef051313f303f2ddc7f506b1c1b09bd98690c9862c1549ef4de7b61fd390084",
       "candidate_count": 879
     },
     {
       "date": "2011-07-05",
       "file": "days/2011-07-05.json",
-      "size_bytes": 474584,
-      "sha256": "a6ef4ad0f68f71eb442f366fb50d327ab63ce79b07e5144683afa5f6c68f0584",
+      "size_bytes": 479731,
+      "sha256": "aaeb64395ece5e2ecbe6d15f2f0ca1f741bfaab278a105defdc54e2c7fd4cb87",
       "candidate_count": 881
     },
     {
       "date": "2011-07-06",
       "file": "days/2011-07-06.json",
-      "size_bytes": 478929,
-      "sha256": "b89712a337bc3fb4c37065298ba3c1a0c53891534c2a8d7436312a7b08a12b47",
+      "size_bytes": 484065,
+      "sha256": "3846c289d0089cf48e549027068df4c0cb53b1de5876bf7a2bff5c1069846579",
       "candidate_count": 879
     },
     {
       "date": "2011-07-07",
       "file": "days/2011-07-07.json",
-      "size_bytes": 480057,
-      "sha256": "eea710e242e88a3035f1809b94a97966721067cf65f3aa60502defaff3c6a8c3",
+      "size_bytes": 485216,
+      "sha256": "a9591d658f4dba7533ffed99a361d04ab43e7caad17784c75425cba15f500b62",
       "candidate_count": 884
     },
     {
       "date": "2011-07-08",
       "file": "days/2011-07-08.json",
-      "size_bytes": 471934,
-      "sha256": "08f1fe32acbe6b24e85dc3b24446ba08dec5741f806ef26558b0baf15c0df463",
+      "size_bytes": 477080,
+      "sha256": "ecc7af5c621ac7e3e0f7d159b3aa98b4325644a927d788b34c05ff07f0c7d2e2",
       "candidate_count": 862
     },
     {
       "date": "2011-07-11",
       "file": "days/2011-07-11.json",
-      "size_bytes": 464087,
-      "sha256": "852481b80cfe9618e3de4f2e66e745525956e36bf6d8b38e3ed1935fc1f9f252",
+      "size_bytes": 468768,
+      "sha256": "c697af8149db76e14d1897f66087aba4fc8c2e46f272feb2991419d4adef3d9e",
       "candidate_count": 859
     },
     {
       "date": "2011-07-12",
       "file": "days/2011-07-12.json",
-      "size_bytes": 465008,
-      "sha256": "c2abbd2c3e4eb7852996fcb9ee1d8118a2a34e3758e857d1fc7d027b06bf5da6",
+      "size_bytes": 469871,
+      "sha256": "847074fd1eef95f150753bbdf7bd59a1c93ffc3178ae405aa3d8a7efc86fb322",
       "candidate_count": 861
     },
     {
       "date": "2011-07-13",
       "file": "days/2011-07-13.json",
-      "size_bytes": 464604,
-      "sha256": "319fb59aaf2b08e60d8ae13df6c90fd73ed6d09ac50cfbe34bcef8bfffe975e3",
+      "size_bytes": 469483,
+      "sha256": "333bd02144d497ef41b95933756416283197186345d869affb9413a4bb8ffc70",
       "candidate_count": 868
     },
     {
       "date": "2011-07-14",
       "file": "days/2011-07-14.json",
-      "size_bytes": 484754,
-      "sha256": "1f4f18398c1e27d7b3c8148e049d617768bb94f2247dcfa6d9367a2d5f6ec558",
+      "size_bytes": 489899,
+      "sha256": "d456c5acb963c2e5d07a7da50bc276f43aa69a737dc850935bdbc248cbeb5669",
       "candidate_count": 898
     },
     {
       "date": "2011-07-15",
       "file": "days/2011-07-15.json",
-      "size_bytes": 486013,
-      "sha256": "a2e7db7c69c459c2bda6bde970fb0467447321ae9703a285403f5409ee1dbd85",
+      "size_bytes": 491104,
+      "sha256": "b1c7c0fb3b979f2821a95a4564f6ae014132df848941aeba0670ed98a9adf0aa",
       "candidate_count": 897
     },
     {
       "date": "2011-07-18",
       "file": "days/2011-07-18.json",
-      "size_bytes": 490571,
-      "sha256": "b4b72fbee69274c5631dc395734ab7bcf30e6f5289e96bc617ea251e6a658a20",
+      "size_bytes": 495656,
+      "sha256": "309444c4b562c6327ffdcb74942b4a1bc8dc0722ece9d5e0de7d20623731ac41",
       "candidate_count": 910
     },
     {
       "date": "2011-07-19",
       "file": "days/2011-07-19.json",
-      "size_bytes": 487552,
-      "sha256": "8a91d517d2676148b3a8b8aaa066bcbaa2d445c41d7e19a89e9ef81502b8304e",
+      "size_bytes": 492600,
+      "sha256": "499f3d6fa426186e9439562f82cd8af4fa61f9da205c20e1d0c693d6859cf091",
       "candidate_count": 908
     },
     {
       "date": "2011-07-20",
       "file": "days/2011-07-20.json",
-      "size_bytes": 490012,
-      "sha256": "b77322f49bd5ff1fb44b173b217695e7c8fb8158d7c486cb8ab95eed80f8e5b9",
+      "size_bytes": 495157,
+      "sha256": "dd992b33ce5bc7fae192efaaf557c88a47958e723914d580726e239e7d25cb77",
       "candidate_count": 906
     },
     {
       "date": "2011-07-21",
       "file": "days/2011-07-21.json",
-      "size_bytes": 501821,
-      "sha256": "dbabdce746b8705cd73e42fa43abb8a882a8e676b5cd07ec1af679b0e2a9023d",
+      "size_bytes": 507243,
+      "sha256": "eb1b0ad68c2e6c4b00c35453d21f023213de95a2ee3b132cf85425018182b068",
       "candidate_count": 925
     },
     {
       "date": "2011-07-22",
       "file": "days/2011-07-22.json",
-      "size_bytes": 498044,
-      "sha256": "69adf9b8ef35b39a8973676bf2b2d17963cec4794b07377fb3e323293fc7e23e",
+      "size_bytes": 503525,
+      "sha256": "8dda6a223443159ea035058f52ea193f9057a829d4f7f79e05176a04007f1a5f",
       "candidate_count": 900
     },
     {
       "date": "2011-07-25",
       "file": "days/2011-07-25.json",
-      "size_bytes": 504984,
-      "sha256": "6a58d7ec04f41e2226ec62ac2ec1d076c9ccf277f9b303994b3ef51abd392264",
+      "size_bytes": 510216,
+      "sha256": "1391cf3f865216c14d35cb87f07d11a5df90a065bb5602ed110c2af09888a99f",
       "candidate_count": 935
     },
     {
       "date": "2011-07-26",
       "file": "days/2011-07-26.json",
-      "size_bytes": 500489,
-      "sha256": "1e5b1d6003d7e8c3b7c427997b16d9de879bdda616f2a4905171bb73c63b483a",
+      "size_bytes": 505526,
+      "sha256": "cbd01458bf0aa7afab6bbfdd7d739b414f8324c6994551a728cbdd3ce85e20a8",
       "candidate_count": 936
     },
     {
       "date": "2011-07-27",
       "file": "days/2011-07-27.json",
-      "size_bytes": 503144,
-      "sha256": "a0141ae5b6117c039f0c27c4decdcaf990ff1b29a3fd2d3ae8d6bbce96bd5639",
+      "size_bytes": 508231,
+      "sha256": "58dad4264e147a62967aa82bd44e5b75cb7885da1168eb53ee11858cb287e543",
       "candidate_count": 939
     },
     {
       "date": "2011-07-28",
       "file": "days/2011-07-28.json",
-      "size_bytes": 529133,
-      "sha256": "1613da829088378284420bfd7266c93310694ba5d0f9c59b762e945b70f4bc60",
+      "size_bytes": 534624,
+      "sha256": "bdaba9391dea869b7dcb872b58239523057956317927eba4ce3504394818e2d8",
       "candidate_count": 974
     },
     {
       "date": "2011-07-29",
       "file": "days/2011-07-29.json",
-      "size_bytes": 514362,
-      "sha256": "739327d59ba989bc8671f649fe577fcd68edf07f050240ad98b0d8c6f3d6d596",
+      "size_bytes": 519877,
+      "sha256": "2763537c211c9f848f275ffbd37f50ecf7a9e28993cc816ef6f000c90c5bc9a8",
       "candidate_count": 947
     },
     {
       "date": "2011-08-01",
       "file": "days/2011-08-01.json",
-      "size_bytes": 502008,
-      "sha256": "74a0b6432033fd3515830535514407713c21fcbac8e1daccb27065b4b632d77c",
+      "size_bytes": 507025,
+      "sha256": "0126e16711499eefe6cd70c4fe173d34e56d991781a679214ab39843ca4441af",
       "candidate_count": 935
     },
     {
       "date": "2011-08-02",
       "file": "days/2011-08-02.json",
-      "size_bytes": 503107,
-      "sha256": "3f310c954954533119f7e7ff8898b40a6893c6edce67d905f6aa679b0bb5268e",
+      "size_bytes": 508227,
+      "sha256": "ea4249a0ec6f4895d2c2cd85087e259ef867bc741c3a81c0bdf2f50b34c49468",
       "candidate_count": 931
     },
     {
       "date": "2011-08-03",
       "file": "days/2011-08-03.json",
-      "size_bytes": 494832,
-      "sha256": "967c2afc6b01b92e76ee68fef71281b0d6e0aa26532cd5f3ab55dcb81686b4cb",
+      "size_bytes": 500004,
+      "sha256": "ce8635829902e329c61aaed7ed2cdf84156bded868863d3e2b45d45dc79efe21",
       "candidate_count": 919
     },
     {
       "date": "2011-08-04",
       "file": "days/2011-08-04.json",
-      "size_bytes": 520384,
-      "sha256": "73b2bd6f0d43e7ee002aa32571e6369573ee91549cd3698277bd5bc4919be16a",
+      "size_bytes": 525779,
+      "sha256": "560c5d7c6d302aabd9679252849fb9cfea1bf6e884779361152187bb991d5052",
       "candidate_count": 961
     },
     {
       "date": "2011-08-05",
       "file": "days/2011-08-05.json",
-      "size_bytes": 508325,
-      "sha256": "d4d3bf377269554ebf90b7f5379f16c6e5dfae064eef98b91f5fa89db97b3b09",
+      "size_bytes": 513811,
+      "sha256": "cc2dd2b114d4b2363f89145e24e86416406eabc39b381f6d94ac1e46bf1ec652",
       "candidate_count": 924
     },
     {
       "date": "2011-08-08",
       "file": "days/2011-08-08.json",
-      "size_bytes": 503825,
-      "sha256": "a036cc51d9254d7e3826fbb1ecf254a1768e52bd2367bb4ffde4bc9230c10d96",
+      "size_bytes": 508951,
+      "sha256": "4a90836fdcb5c2c48da85b0e0cb20aabc5e809868328cf8bc9a2aeefcf1a93d9",
       "candidate_count": 934
     },
     {
       "date": "2011-08-09",
       "file": "days/2011-08-09.json",
-      "size_bytes": 495754,
-      "sha256": "3de883647e2395adeba0623d6b4cc91130ba05fe65ad48a4bddaba9dd3a37d2d",
+      "size_bytes": 500813,
+      "sha256": "0ea9382791b451feeba02a883fc7d04cacfff12022928cc672ece2ba170add9d",
       "candidate_count": 913
     },
     {
       "date": "2011-08-10",
       "file": "days/2011-08-10.json",
-      "size_bytes": 501257,
-      "sha256": "1a328138c937c2a40e9f2f218ed29e1a0841de3cff68afdba41333605bc28101",
+      "size_bytes": 506449,
+      "sha256": "ffdd9aa741d8769c4d76609251ec407fd7cb26f423bcc63275bb63e60650651f",
       "candidate_count": 924
     },
     {
       "date": "2011-08-11",
       "file": "days/2011-08-11.json",
-      "size_bytes": 501520,
-      "sha256": "f57683a10de4f07d48abcf7413baace5ce79d5142d9f0a13ff85ecb629692dc4",
+      "size_bytes": 506676,
+      "sha256": "a473e3858f80cc698352e2fb7cccc642e5767df028203225001ed1fb2b911c7f",
       "candidate_count": 920
     },
     {
       "date": "2011-08-12",
       "file": "days/2011-08-12.json",
-      "size_bytes": 484617,
-      "sha256": "daf046df2ab12feee60eb4087165420f26874363a29c2574c1aa52774b2fdc1a",
+      "size_bytes": 489747,
+      "sha256": "bf8ddac46a3418b87a82708448da9768e216239f3caa24b7682802abd62a483f",
       "candidate_count": 882
     },
     {
       "date": "2011-08-15",
       "file": "days/2011-08-15.json",
-      "size_bytes": 479068,
-      "sha256": "7b7952eb462f196c4f3e4be42778902696f38d6f4ecdd84b2b171c561eb5bcd5",
+      "size_bytes": 483895,
+      "sha256": "516c50cb7f7c4b6da853dd1ede8483c5828d71d21c5115ead306b6f733ae9634",
       "candidate_count": 895
     },
     {
       "date": "2011-08-16",
       "file": "days/2011-08-16.json",
-      "size_bytes": 477377,
-      "sha256": "952eccd1116605dda489946039c153226f7a2d08c1992c7592d5fe2a6340a6de",
+      "size_bytes": 482199,
+      "sha256": "11c7e538ec716c2dbb338c5f2dbc34cad9b9951265c95c94b1b053aa8593101a",
       "candidate_count": 880
     },
     {
       "date": "2011-08-17",
       "file": "days/2011-08-17.json",
-      "size_bytes": 472969,
-      "sha256": "393fe5eb1baeae3ead32c5cb90d3723e6b1e56fb8603681d0e74ab76c8bcbd98",
+      "size_bytes": 477798,
+      "sha256": "b6898ee2f5552956ec105071d03a5cd70e0c10f4a78126b603646199f363c94c",
       "candidate_count": 877
     },
     {
       "date": "2011-08-18",
       "file": "days/2011-08-18.json",
-      "size_bytes": 485618,
-      "sha256": "13a50e84b100789bd04d6a2ce2c7df35de258e4b09ae370d15138fa315eaf947",
+      "size_bytes": 490739,
+      "sha256": "8b987752cf1e7ad0bf521bef60f9b5e4c14fbd0266bf81a6f7b1096e60eaf7d8",
       "candidate_count": 888
     },
     {
       "date": "2011-08-19",
       "file": "days/2011-08-19.json",
-      "size_bytes": 484288,
-      "sha256": "170ab95773b3774400fb825d04b46c33c9ea747cfe1cb3b359462c647283d9a0",
+      "size_bytes": 489460,
+      "sha256": "1c708a54cf1db1464c788b50135cbf9f1f965bff20762a4757e881490719d89c",
       "candidate_count": 886
     },
     {
       "date": "2011-08-22",
       "file": "days/2011-08-22.json",
-      "size_bytes": 503041,
-      "sha256": "232c56dbbf2b80d3cc2fd8834c1e0bb0d8f47e33adf79e68c74fa2619a9b8e2c",
+      "size_bytes": 508192,
+      "sha256": "4c32d560f339da4c4c93a9b5a42ab467e998e0cafb5e2dd8594f002f920a21fa",
       "candidate_count": 925
     },
     {
       "date": "2011-08-23",
       "file": "days/2011-08-23.json",
-      "size_bytes": 504681,
-      "sha256": "4ef44063bb5934de25d0c69466d88c8a9448b4bc9ea41b78de4cc30413ef477e",
+      "size_bytes": 509857,
+      "sha256": "439b065807b024ad9b007bdc6e88d541af698d75df6f8f0d6513cae5d49fec13",
       "candidate_count": 926
     },
     {
       "date": "2011-08-24",
       "file": "days/2011-08-24.json",
-      "size_bytes": 507269,
-      "sha256": "d953a679a2702fb107331ad0d8597e5b311e2f3e16f2ab568bd712b404f00066",
+      "size_bytes": 512417,
+      "sha256": "89a7227523d0d5a394e733e6eb12f407602016e5fcad4c64c6fe90953b7d8fe1",
       "candidate_count": 930
     },
     {
       "date": "2011-08-25",
       "file": "days/2011-08-25.json",
-      "size_bytes": 529139,
-      "sha256": "fd7d5c000f3f59686518284d3fd980df128bec8a7658e39996695d96292a27cd",
+      "size_bytes": 534562,
+      "sha256": "ece68a603f75ce301257e6468101a7083f1d9715020e6e28b4e164aacaa0d698",
       "candidate_count": 965
     },
     {
       "date": "2011-08-26",
       "file": "days/2011-08-26.json",
-      "size_bytes": 514274,
-      "sha256": "f33c8d2584fe087a5fef91a0ce689cf186912f181275533a0ae3d7129fa6bfbe",
+      "size_bytes": 519810,
+      "sha256": "82421d2a78ef684f981b1ae2c2701dd9da745596b5a0918f7230edb03de14d63",
       "candidate_count": 933
     },
     {
       "date": "2011-08-29",
       "file": "days/2011-08-29.json",
-      "size_bytes": 510083,
-      "sha256": "a7fc3c7042d8d28102e670c086ef0451fa27a246b669a5b9dd89f7ef4fb5cca9",
+      "size_bytes": 515283,
+      "sha256": "9730d735c5f18df45443ce58f2a1c3508d76ddeeeba26d0cf1e7779cdc99899c",
       "candidate_count": 941
     },
     {
       "date": "2011-08-30",
       "file": "days/2011-08-30.json",
-      "size_bytes": 510983,
-      "sha256": "8b8fa68945fac96b9e8230be4bddb573f7b37a1c5e6d8422bef3a3202f8a984f",
+      "size_bytes": 516192,
+      "sha256": "d35318e51846a19565430c3d2bbf823e54a8fd7f537bd31a78b947121d39b81e",
       "candidate_count": 942
     },
     {
       "date": "2011-08-31",
       "file": "days/2011-08-31.json",
-      "size_bytes": 508812,
-      "sha256": "bc35d55bfe5734a68b96835e039e8771e1965966132995d0b5e827d619c73427",
+      "size_bytes": 513968,
+      "sha256": "4034d88c946f450a624f1084d8ae7904acbb4eebdfe105d21e761a91f3de2e27",
       "candidate_count": 938
     },
     {
       "date": "2011-09-01",
       "file": "days/2011-09-01.json",
-      "size_bytes": 525417,
-      "sha256": "2272917b622a0fe85a95298c333d483b731559aede7895e125df27b0efb13051",
+      "size_bytes": 530886,
+      "sha256": "18c8302496a173172c5803b831e7115b997784e9207834cbfde35f7ac3d5f6bf",
       "candidate_count": 964
     },
     {
       "date": "2011-09-02",
       "file": "days/2011-09-02.json",
-      "size_bytes": 512594,
-      "sha256": "7c0f736ba92d36990840b4616e67fcb8cf0abcf0e9addbd0ac7eea73b6e58891",
+      "size_bytes": 518011,
+      "sha256": "4eef7dfbdc51f448ebf070d3f6d022dffea309e1bd0c6e3567101367db75e69e",
       "candidate_count": 928
     },
     {
       "date": "2011-09-06",
       "file": "days/2011-09-06.json",
-      "size_bytes": 503067,
-      "sha256": "2869f53f03b81f033db81eec58b537b2173b400f044b612a109188fd46c714c5",
+      "size_bytes": 508214,
+      "sha256": "c333c40f4d50e739966ab1683623c2b6133498990e4ca9690b45861d2abc20d9",
       "candidate_count": 926
     },
     {
       "date": "2011-09-07",
       "file": "days/2011-09-07.json",
-      "size_bytes": 506545,
-      "sha256": "54324e47c04ae3a445a7e649620957a7afc98d7828a018b08d100fbbd95c9ddd",
+      "size_bytes": 511709,
+      "sha256": "c9b813d526b1085c1a4eb28065ed90205d772d5b77a01eae51dfa8889942bacc",
       "candidate_count": 935
     },
     {
       "date": "2011-09-08",
       "file": "days/2011-09-08.json",
-      "size_bytes": 504476,
-      "sha256": "4eaf3cd4915e3fc8b8aaf01bcec9eb00cd2f34442b89d84b20cc7fc70a17976a",
+      "size_bytes": 509585,
+      "sha256": "80f776aebbe4d83361076323d8cf9f1ae4a6b39f65c8af17c078c7d021212b86",
       "candidate_count": 929
     },
     {
       "date": "2011-09-09",
       "file": "days/2011-09-09.json",
-      "size_bytes": 496091,
-      "sha256": "b86dd1f02f813c27c7e761888fbba95c6d2476ae541ceb57ed17f5b1a6e4f718",
+      "size_bytes": 501328,
+      "sha256": "11247d8a4d35a453eb8c8b4b39e469b335670b9b403bad8c5d88f01023ca2702",
       "candidate_count": 911
     },
     {
       "date": "2011-09-12",
       "file": "days/2011-09-12.json",
-      "size_bytes": 485276,
-      "sha256": "ae77cfc3a7e65553db223264d1124e6868430bc6a9d841aa6b61df4b13e92e5b",
+      "size_bytes": 490071,
+      "sha256": "dc72c1be6d0682159644a6bdae3002c1c4d1d114e18fa69ebdedd43355a809be",
       "candidate_count": 902
     },
     {
       "date": "2011-09-13",
       "file": "days/2011-09-13.json",
-      "size_bytes": 485740,
-      "sha256": "c66305f3e2f30a5481be45de31bfdd75775a771831e5c1f57c31f1ff2373f814",
+      "size_bytes": 490522,
+      "sha256": "5aab6053649e29e7d5d61201616eff38de12d5a5769bba1167d39853ff69bc3a",
       "candidate_count": 906
     },
     {
       "date": "2011-09-14",
       "file": "days/2011-09-14.json",
-      "size_bytes": 487010,
-      "sha256": "98b90cc15d5a0f2b33f27c1c1b7df1eee385e33cf02161223a40274eb363c65b",
+      "size_bytes": 491780,
+      "sha256": "3a13be9a64b2e7e39c1fc97aa242c11df7eeb687bd8b3ee6a718ffb5111142ef",
       "candidate_count": 904
     },
     {
       "date": "2011-09-15",
       "file": "days/2011-09-15.json",
-      "size_bytes": 504539,
-      "sha256": "91a5c70632ffe15517b8b89adb80e8ef4c7e1898d4171837c3297be0610bc6b9",
+      "size_bytes": 509656,
+      "sha256": "6f773f8cc112b391cf0100397c6742bda9602b7a0fc4708389810a4eaa1c4409",
       "candidate_count": 934
     },
     {
       "date": "2011-09-16",
       "file": "days/2011-09-16.json",
-      "size_bytes": 501925,
-      "sha256": "f7d453a087bcf6cb0cfa5f79e18ae1a769516e9feaa5cdd8fcbc1c2b5859e087",
+      "size_bytes": 506990,
+      "sha256": "83b46b1b7fca280b9b94486b2b37369c1e1b5abeb1606a3a53f4e30f764ea4cf",
       "candidate_count": 928
     },
     {
       "date": "2011-09-19",
       "file": "days/2011-09-19.json",
-      "size_bytes": 485187,
-      "sha256": "048c1db760b7c19193e6cd9d8c541d8733c71af3de281bc3f8eaf57d8c9b4c40",
+      "size_bytes": 489956,
+      "sha256": "454c31f9b254ec88eabb4cc40e1235474f8a278c1a81b8d0ccbfa18f18ebbe55",
       "candidate_count": 902
     },
     {
       "date": "2011-09-20",
       "file": "days/2011-09-20.json",
-      "size_bytes": 483411,
-      "sha256": "f1cdc5fd51031e39b2c416b9fc1a186a240922684e36f9d1c090f1ce20f9f86d",
+      "size_bytes": 488202,
+      "sha256": "413cf7da14e3df0049b0d27b1f9e8fcfe7c153b51236fdbee028c7d97bafd162",
       "candidate_count": 901
     },
     {
       "date": "2011-09-21",
       "file": "days/2011-09-21.json",
-      "size_bytes": 477570,
-      "sha256": "f4cfd86d955176cf1883286ac1ab09b60dbc95dabea301adccd83c7ff911784c",
+      "size_bytes": 482378,
+      "sha256": "71d7740db9f7fb7b9b993e4280697f148f6e49baea0cd8680260eddeb0ce6f75",
       "candidate_count": 888
     },
     {
       "date": "2011-09-22",
       "file": "days/2011-09-22.json",
-      "size_bytes": 479361,
-      "sha256": "2174c0416afc8fc183cd3c46e5cb4513bbe3a4d47e8e86ad25c9356b36c27342",
+      "size_bytes": 484171,
+      "sha256": "d30a7e63cd9a77d5458f6b2e9dbac185111ed0b60dc8d9fa7e99b5ce5ea55eba",
       "candidate_count": 886
     },
     {
       "date": "2011-09-23",
       "file": "days/2011-09-23.json",
-      "size_bytes": 466296,
-      "sha256": "7d855bcbfc868aa39c47dd7e4b9b4075cd59406703e72d652faacaba322d6799",
+      "size_bytes": 471129,
+      "sha256": "b879d39cb20c73c89987d0e3bd011559f59f6b8857e54737e11b4849b115db4d",
       "candidate_count": 862
     },
     {
       "date": "2011-09-26",
       "file": "days/2011-09-26.json",
-      "size_bytes": 460845,
-      "sha256": "809a34471083a4e4f2f09ee6c3e77d734e8e109aa9e7dbd17c7bb0a2efa9e039",
+      "size_bytes": 465330,
+      "sha256": "ae8cf3966a63641a6b6ef853cbfd4903fba9944e2051749fcea45ca472f8efe5",
       "candidate_count": 863
     },
     {
       "date": "2011-09-27",
       "file": "days/2011-09-27.json",
-      "size_bytes": 480884,
-      "sha256": "3378606439322f562de7a138f82b4cf8e05621d2b7504d96996549a45035bd75",
+      "size_bytes": 485373,
+      "sha256": "4af957aa53b45c66ba62ad455778d0a770e44e4b83ea35075aca003e81b75208",
       "candidate_count": 910
     },
     {
       "date": "2011-09-28",
       "file": "days/2011-09-28.json",
-      "size_bytes": 480794,
-      "sha256": "0b71a38a91614f106d913c63695ffb2cc2306c9016b242a91b47bce14c887888",
+      "size_bytes": 485252,
+      "sha256": "4ca772863631bdd6d030dc682f9dbc1d22ac7915f92d8bff7094532aedf6694b",
       "candidate_count": 910
     },
     {
       "date": "2011-09-29",
       "file": "days/2011-09-29.json",
-      "size_bytes": 497335,
-      "sha256": "49f831d9f3370417a5a71fca577f6c1c6fa55c431c1fc4fc4015f344a2295323",
+      "size_bytes": 502146,
+      "sha256": "4ddfaf12989a98fe0c582c75c5e09a8cac1ccc254a0c03bad0960af13eea7852",
       "candidate_count": 939
     },
     {
       "date": "2011-09-30",
       "file": "days/2011-09-30.json",
-      "size_bytes": 479315,
-      "sha256": "bb6ea8579dc7f1ab29f225347ddfdc858ad15611f1e3f03fa3dadfe797bc1996",
+      "size_bytes": 484071,
+      "sha256": "59469ad522fc5febaada3dbb2b1b621f7e6a0b1a3d5350149aff3b5b8c2156e7",
       "candidate_count": 893
     },
     {
       "date": "2011-10-03",
       "file": "days/2011-10-03.json",
-      "size_bytes": 504491,
-      "sha256": "58450d03b2d5223e6c77a690ed013565e8083b983b2ccf0973d1973860d4ee7d",
+      "size_bytes": 509335,
+      "sha256": "ea123ba36fd8d93f5c1788e5cdbaed4d5b50b092590653d828e8b5ee5b664d4d",
       "candidate_count": 951
     },
     {
       "date": "2011-10-04",
       "file": "days/2011-10-04.json",
-      "size_bytes": 502144,
-      "sha256": "461f230b576b5d2a6336d95558bb314688b1c25cc9b604c660d282e781db0205",
+      "size_bytes": 506971,
+      "sha256": "b1406a84b7975785955c3be12b88f3e04b63efbbe19597fabd8ed67d7089ba37",
       "candidate_count": 945
     },
     {
       "date": "2011-10-05",
       "file": "days/2011-10-05.json",
-      "size_bytes": 500576,
-      "sha256": "8cda7091c5f8818c6456ccef134c365815b236441ade7a953cc2f28016e6bb3c",
+      "size_bytes": 505321,
+      "sha256": "8025fb6eda0fa262f0c6975f3853fa64cc22fdfd2712fdc35256c0295d832b28",
       "candidate_count": 943
     },
     {
       "date": "2011-10-06",
       "file": "days/2011-10-06.json",
-      "size_bytes": 519986,
-      "sha256": "fcd10308b223d8cec88bd06dce107330cdad50d7bd4a608b22814435a633f32b",
+      "size_bytes": 525024,
+      "sha256": "c4056579e76ce5df883aa3dc97d6b7a9920c4d2e82e96910987fa1d5195c6038",
       "candidate_count": 977
     },
     {
       "date": "2011-10-07",
       "file": "days/2011-10-07.json",
-      "size_bytes": 509803,
-      "sha256": "8d53e36826f9999f7ace1b3d2267b21e81055f0ae1db3fedf771d54a21bc388b",
+      "size_bytes": 514912,
+      "sha256": "d86281b4f6f77a7ef8561b37213a417167da5eec0560ca4fe4f9086f8c8e3b0b",
       "candidate_count": 943
     },
     {
       "date": "2011-10-10",
       "file": "days/2011-10-10.json",
-      "size_bytes": 499237,
-      "sha256": "205db2cff3bcfb3772c7d35a86b67f5205122d94b8b220cfd86e7a3a04180762",
+      "size_bytes": 503928,
+      "sha256": "92e45db1dc57ac12482e53a4d65687addb498e3ea93bf540621dbe12d7bf2e94",
       "candidate_count": 941
     },
     {
       "date": "2011-10-11",
       "file": "days/2011-10-11.json",
-      "size_bytes": 499899,
-      "sha256": "c2e3cd6a163e2e834d3cc416c98fe6e0789529c65810dc7978fb80ddcf7b0ffa",
+      "size_bytes": 504699,
+      "sha256": "257f72c335e050bca1ea037e21bc4a62716b4f6276e3a975cf865cd66b317416",
       "candidate_count": 940
     },
     {
       "date": "2011-10-12",
       "file": "days/2011-10-12.json",
-      "size_bytes": 498133,
-      "sha256": "ffb4845f730fb802a768f42423a4a3a706e2b06864c2683b14a918df42a5ff62",
+      "size_bytes": 502936,
+      "sha256": "6d3ae667222208bdec463c99757f136e7af71f423a8836fc8c02f84406e7d4c3",
       "candidate_count": 938
     },
     {
       "date": "2011-10-13",
       "file": "days/2011-10-13.json",
-      "size_bytes": 493045,
-      "sha256": "9041b10e81f4fda868c27e5913a32f3ef3ddb149b7b5c2c44f34a5b07f9f5ca7",
+      "size_bytes": 497815,
+      "sha256": "4bb244524c4de0e357f5bfd354f946324acabd7cc0031251be8b397ff21b1b09",
       "candidate_count": 929
     },
     {
       "date": "2011-10-14",
       "file": "days/2011-10-14.json",
-      "size_bytes": 480141,
-      "sha256": "75e8c07d33227a0fa4385433b577ff8983dd1b2322a6466c18a86eb4fcff869d",
+      "size_bytes": 484930,
+      "sha256": "83f0b85a540173e428ec7f4fbe50456a4ee834260ea5d51fd17a7de282dd992b",
       "candidate_count": 896
     },
     {
       "date": "2011-10-17",
       "file": "days/2011-10-17.json",
-      "size_bytes": 474640,
-      "sha256": "68a5bf1156708bb3644bd9cc1520b4e56f59ee2ab65fc2de5fd2f2b9e34428ca",
+      "size_bytes": 479114,
+      "sha256": "6fe2e18b5e0f3c57a3d2b1600be1ccb958af7467bdd04b6e7250b1cc238cd244",
       "candidate_count": 898
     },
     {
       "date": "2011-10-18",
       "file": "days/2011-10-18.json",
-      "size_bytes": 471546,
-      "sha256": "56187e217f06907aef6773e17825bf347e716fc72f32b656e5d78326460828f2",
+      "size_bytes": 475929,
+      "sha256": "12099cb08bb9952bbb36bf5ed47db8ae66cdf93b74eee8d434c3c800e864361b",
       "candidate_count": 896
     },
     {
       "date": "2011-10-19",
       "file": "days/2011-10-19.json",
-      "size_bytes": 472421,
-      "sha256": "9a7c337780989829db795632ad14ed762aaa693693a39cbe65b68f70b10cd85c",
+      "size_bytes": 476971,
+      "sha256": "3eeb515e5c0d0a707fbc7483f3ac22a1324b875de18451f5a1a0057df0228f32",
       "candidate_count": 893
     },
     {
       "date": "2011-10-20",
       "file": "days/2011-10-20.json",
-      "size_bytes": 488048,
-      "sha256": "ba833f62cbe45ed83446f15d38c810beb477f186aba815b6494f99740e53e515",
+      "size_bytes": 492855,
+      "sha256": "6f9cfc56b1fc68d3b83370054ade8cbf314a15eb2d94d6a2fd84da9e54c04432",
       "candidate_count": 918
     },
     {
       "date": "2011-10-21",
       "file": "days/2011-10-21.json",
-      "size_bytes": 485972,
-      "sha256": "cc030c3e109281b6093c355f96305df255c2989d2939d6166903880b58bfb9e3",
+      "size_bytes": 490818,
+      "sha256": "a14108796cbb8c112928dc48782ef8211dbed4a089e5dfd43256d6612b46abee",
       "candidate_count": 909
     },
     {
       "date": "2011-10-24",
       "file": "days/2011-10-24.json",
-      "size_bytes": 508831,
-      "sha256": "378927db2501cffd408024e5c2a9fbd37e386f4613f5d7e89478eac17424f0bb",
+      "size_bytes": 513572,
+      "sha256": "e64ce1da8f243f8e34d30b19016fd758acf46f1fecc34c807e59766e9eac44ac",
       "candidate_count": 962
     },
     {
       "date": "2011-10-25",
       "file": "days/2011-10-25.json",
-      "size_bytes": 505817,
-      "sha256": "c2aa2eaf9efd2a8efcd5e2926355409879adec396924cc68913c39936d6aeee8",
+      "size_bytes": 510647,
+      "sha256": "fcd30549b92c716571c05b2e185411d45419bcef20853e892ec9618a504141e3",
       "candidate_count": 954
     },
     {
       "date": "2011-10-26",
       "file": "days/2011-10-26.json",
-      "size_bytes": 508876,
-      "sha256": "31536eecd828433378347d2ba257ffa957debf7bab439744a7a26cc047c704de",
+      "size_bytes": 513731,
+      "sha256": "9a4049be9839cec14503565954ff046a0c469e2832f24caadfaf728e5bbb3ba5",
       "candidate_count": 955
     },
     {
       "date": "2011-10-27",
       "file": "days/2011-10-27.json",
-      "size_bytes": 524180,
-      "sha256": "457b6f123eb30ea93b607b538c03510e589b58215a71332545ddb486a743ea32",
+      "size_bytes": 529385,
+      "sha256": "2c638cabac6eca51f07f78361d1a516bee0aeb499d120318ceca15daa55f9d85",
       "candidate_count": 979
     },
     {
       "date": "2011-10-28",
       "file": "days/2011-10-28.json",
-      "size_bytes": 508805,
-      "sha256": "55f7af26003bc7b38e8ff20e049c9da93e55aeb1a39846faaf0e3e1db26190fa",
+      "size_bytes": 514033,
+      "sha256": "715d64276f04b6b285de3dc4d5bf769949618a23f46893767c40bab514b08c88",
       "candidate_count": 951
     },
     {
       "date": "2011-10-31",
       "file": "days/2011-10-31.json",
-      "size_bytes": 499523,
-      "sha256": "23e4aa13be12a40e1058d51e6017586cc391b0f1b7e658892f4b92dc5258b28e",
+      "size_bytes": 504284,
+      "sha256": "c920dd437f47e33dbac0da08a307daf3070d32a3a579eb83fb19081c3f10b348",
       "candidate_count": 941
     },
     {
       "date": "2011-11-01",
       "file": "days/2011-11-01.json",
-      "size_bytes": 507646,
-      "sha256": "cab9733894f193c2c86dd2d09802d05bca4c97fe645d6774bc6d4ae6fe75d66d",
+      "size_bytes": 512418,
+      "sha256": "b91e7c608001e63682733ab315b17830ad0b6939a42d58689fc5ac5de0b6c75c",
       "candidate_count": 950
     },
     {
       "date": "2011-11-02",
       "file": "days/2011-11-02.json",
-      "size_bytes": 503156,
-      "sha256": "59b853c5cb3bf80638846ffe994161fa351d9127f88323b707ca68cfdf08b436",
+      "size_bytes": 507990,
+      "sha256": "f9ff1cf7a3eb3266bbb7bc4a47cb4e9fff0337900f31c4e9cd0dfa8416110975",
       "candidate_count": 941
     },
     {
       "date": "2011-11-03",
       "file": "days/2011-11-03.json",
-      "size_bytes": 524057,
-      "sha256": "a7b8df7f75679155d36a5f6d9b1a059b4fb7d6a2532124253773a097b50e7284",
+      "size_bytes": 529134,
+      "sha256": "c72cf551307c40884e2cee34cffe5fc6667fd013add6ac09f5377d5814347e40",
       "candidate_count": 971
     },
     {
       "date": "2011-11-04",
       "file": "days/2011-11-04.json",
-      "size_bytes": 515197,
-      "sha256": "15d8cf75d63b57c4e93fd218c4c17f05b68abcdf5dd721d6a1d73e76bc4e9a9e",
+      "size_bytes": 520258,
+      "sha256": "b9156b5d5a54efcd9e4fa830387b3b22b5c31863de3227e89ca086184a0e9037",
       "candidate_count": 950
     },
     {
       "date": "2011-11-07",
       "file": "days/2011-11-07.json",
-      "size_bytes": 503008,
-      "sha256": "555d7d60015bc064c017801eb31606dc21cf16169a11c78b2828df371b1a14cc",
+      "size_bytes": 507764,
+      "sha256": "7f7c5ceb71439e7a83fbdb90d4c6731a1cb57deacf68aeee783eb62763410ab6",
       "candidate_count": 939
     },
     {
       "date": "2011-11-08",
       "file": "days/2011-11-08.json",
-      "size_bytes": 502176,
-      "sha256": "a4e70f18c6f3321e17e4c28d0bd3696c47b07030183c2c8c615003c93fd30676",
+      "size_bytes": 506987,
+      "sha256": "d1b81c04e16a90625bb0dce4a8db505d2917f4a001e6a282378d1ca123adc277",
       "candidate_count": 938
     },
     {
       "date": "2011-11-09",
       "file": "days/2011-11-09.json",
-      "size_bytes": 500815,
-      "sha256": "ce8233c6ffc716f70b1c90e1e473b83449ff115dc6e0622a50bede2bac56c1fa",
+      "size_bytes": 505586,
+      "sha256": "a829888fce37b2b29033935d113c3c099381670de597c7a93c620f0193e14f56",
       "candidate_count": 936
     },
     {
       "date": "2011-11-10",
       "file": "days/2011-11-10.json",
-      "size_bytes": 496857,
-      "sha256": "67fb8b647f2624d41c33cb03cff9c4c7085eabdc8396490454826a1c42e40adf",
+      "size_bytes": 501639,
+      "sha256": "aab59ab390ca5fb043fcaf08d4df839f92d2d456475bd0a1c35e7e49bcafb755",
       "candidate_count": 933
     },
     {
       "date": "2011-11-11",
       "file": "days/2011-11-11.json",
-      "size_bytes": 484297,
-      "sha256": "1233f60344323f90647eaaef78a61365729dfb6ebd26170fae9db013d25abdcf",
+      "size_bytes": 489081,
+      "sha256": "d5235c739f4180f87f85fac3c4f8021d91d8d66b637435df30a68faa64e5b341",
       "candidate_count": 910
     },
     {
       "date": "2011-11-14",
       "file": "days/2011-11-14.json",
-      "size_bytes": 498359,
-      "sha256": "1be435908d1ff81e3adc99632e576ab87282e17bb4381953d37ce0b583ef9ebe",
+      "size_bytes": 503104,
+      "sha256": "3e288878557addc7362e5b55b4a428aa7ac33d058c6bb5375e5af13c317d2cf0",
       "candidate_count": 929
     },
     {
       "date": "2011-11-15",
       "file": "days/2011-11-15.json",
-      "size_bytes": 491588,
-      "sha256": "23b66698646cacaa7c240250340187d2787045dd8d81e3f19579fb7167e38f22",
+      "size_bytes": 496407,
+      "sha256": "09701e3b9ef0b6d88959efc197806522fce07bf6661d7c850eb431f8dfc1fd09",
       "candidate_count": 926
     },
     {
       "date": "2011-11-16",
       "file": "days/2011-11-16.json",
-      "size_bytes": 480784,
-      "sha256": "50467b12f5493e75e012ae9153236cacef32433d40ccbe2afde98307ca463292",
+      "size_bytes": 485260,
+      "sha256": "b0e115a3d100294b241cad05329c3cc8c9d1f03f99a6a4e2f809f2d363fbdf7f",
       "candidate_count": 920
     },
     {
       "date": "2011-11-17",
       "file": "days/2011-11-17.json",
-      "size_bytes": 506051,
-      "sha256": "4e58b313c0b75d747232e6d93eb72cb82c69bd348dbf3d307ab9bb05baa1a71d",
+      "size_bytes": 510799,
+      "sha256": "1fbd0a0a9e43710f35daea2447b9ae01efa63278e51f45acf7f12673fe3ed164",
       "candidate_count": 951
     },
     {
       "date": "2011-11-18",
       "file": "days/2011-11-18.json",
-      "size_bytes": 507629,
-      "sha256": "0130a34813cfc6a55537c55704ca3e5ca32557d1b2d6302d92b177cfb1ad9743",
+      "size_bytes": 512715,
+      "sha256": "1e10a4fa801c6cbb4ea0b7a0e0947c3647939b8afa4163b1b2ce6fc0ccff6391",
       "candidate_count": 938
     },
     {
       "date": "2011-11-21",
       "file": "days/2011-11-21.json",
-      "size_bytes": 516977,
-      "sha256": "abe4612d80651a35152ff6c1a47e4c5b4efba8c2c4be1f0b7f5e81e4133b9c16",
+      "size_bytes": 522194,
+      "sha256": "5976fa6495317cfc9cce55ad10d304860bd4c8587ffa2e34b2651255937a4c85",
       "candidate_count": 964
     },
     {
       "date": "2011-11-22",
       "file": "days/2011-11-22.json",
-      "size_bytes": 505122,
-      "sha256": "5d7a5ab37604aa53d4e911dc0b67a5d53e23f51e6eda3ff6510b915d29043f68",
+      "size_bytes": 509961,
+      "sha256": "168a18b9e8316c6ca53a5eb8f938799b5e08ff894368b443104e19c9f4053600",
       "candidate_count": 954
     },
     {
       "date": "2011-11-23",
       "file": "days/2011-11-23.json",
-      "size_bytes": 523214,
-      "sha256": "a0c70be0375e3b30fcb4cfa8b24878ced73d0d058acb2e2292adfe9677fe62f4",
+      "size_bytes": 528362,
+      "sha256": "36cc1178a7d5d1e08b3ad2ad181cb30aab5f5f98dcc094849a552235f1a635d8",
       "candidate_count": 983
     },
     {
       "date": "2011-11-25",
       "file": "days/2011-11-25.json",
-      "size_bytes": 509646,
-      "sha256": "86201ba21e9c9ffb9a4b5e717b726a0aaceb3cea67241f16f5e63d6d796cd746",
+      "size_bytes": 514873,
+      "sha256": "e418040663ec87677f20ffef2fd336cbd0bd0838dab86fd10421ad63d6e09240",
       "candidate_count": 954
     },
     {
       "date": "2011-11-28",
       "file": "days/2011-11-28.json",
-      "size_bytes": 511080,
-      "sha256": "3cde3e26ba758a592dc7dd92db505ebba5c9b7c23416fd7d6f1ffb9e9c4632da",
+      "size_bytes": 516243,
+      "sha256": "6f03bd4b330e8ff5ae04a2833e5976caeb161332165e3d12beac8fc469615080",
       "candidate_count": 952
     },
     {
       "date": "2011-11-29",
       "file": "days/2011-11-29.json",
-      "size_bytes": 510576,
-      "sha256": "1d4a6ecec9a64b11c9d39bca79fcb88a71d9bb50c95d86e2e06e280eac015aef",
+      "size_bytes": 515692,
+      "sha256": "94d465e8f8d4a472d75674c2f25853dff99e95e65a17ef0fd104b624b4700909",
       "candidate_count": 943
     },
     {
       "date": "2011-11-30",
       "file": "days/2011-11-30.json",
-      "size_bytes": 505614,
-      "sha256": "10effab085633a17df92d9bb46578c9cbbd9650449951da4022262895cba990d",
+      "size_bytes": 510785,
+      "sha256": "7034cb2344e323dc2a112055736f68181a286ed58b80e40d91b635f3127a4c7b",
       "candidate_count": 936
     },
     {
       "date": "2011-12-01",
       "file": "days/2011-12-01.json",
-      "size_bytes": 521855,
-      "sha256": "a69dd8c0527578cebf2eedd2fc624d70750806df93aa103f5b81cbea955959b9",
+      "size_bytes": 527285,
+      "sha256": "238b0dbb3bbae1251cc1e71abcd7e984416483a78c75f5b88dfb5c24603295a9",
       "candidate_count": 962
     },
     {
       "date": "2011-12-02",
       "file": "days/2011-12-02.json",
-      "size_bytes": 516351,
-      "sha256": "2d8dd31174bf89783fb8a5d0c5e204bb7f32ea3df122a5776e13c2d1f468e72a",
+      "size_bytes": 521838,
+      "sha256": "cdf6c70e4d477cfb5f38bb753576c089dc69e15e574b9ab1f07fcd95cdf9b424",
       "candidate_count": 936
     },
     {
       "date": "2011-12-05",
       "file": "days/2011-12-05.json",
-      "size_bytes": 506721,
-      "sha256": "24fa09dc8a06c651352f2a002c1e52f7cf07b3e6191c4c59daafa8fb4626dbde",
+      "size_bytes": 511819,
+      "sha256": "dfbe0246cb5831285ad456b97a06e0aa09a60519bee4b74520e47f95eb649499",
       "candidate_count": 927
     },
     {
       "date": "2011-12-06",
       "file": "days/2011-12-06.json",
-      "size_bytes": 507606,
-      "sha256": "4c4c607fe7c2136ac345511cc6e66f1008a552335919dc1afe5acd638aa277c8",
+      "size_bytes": 512742,
+      "sha256": "449a8e6e10db1eb3c26601b7a6f7dfe7f72da76ebc575c93a9d5c0a571765e99",
       "candidate_count": 929
     },
     {
       "date": "2011-12-07",
       "file": "days/2011-12-07.json",
-      "size_bytes": 499288,
-      "sha256": "cf05ee8a7fdbf28e8ce2795058dba3023b9487286fe6a8bb84c92b2ca0a908bc",
+      "size_bytes": 504448,
+      "sha256": "9c585a0050d9f2cbd09e01e59c211c0ae1e6d9a4c7363bf46cba93501ff90c55",
       "candidate_count": 925
     },
     {
       "date": "2011-12-08",
       "file": "days/2011-12-08.json",
-      "size_bytes": 501991,
-      "sha256": "22929877ca6f1ab7074bf526929e2e7f41b916ade59289838dfbb6e2ece2a030",
+      "size_bytes": 507023,
+      "sha256": "8713e055a2da6659a3a00305787d18cda5977b5a7060bf858db8dfe786f175ae",
       "candidate_count": 924
     },
     {
       "date": "2011-12-09",
       "file": "days/2011-12-09.json",
-      "size_bytes": 494646,
-      "sha256": "00e9f0202e676e6116b0c1809ee41a48c416d79479f8f2eba7ec2419b03123da",
+      "size_bytes": 499789,
+      "sha256": "b0c0b2eb3de18a103120f4b5b5dc4f7d430040903c48eba911740ff7cf1be731",
       "candidate_count": 899
     },
     {
       "date": "2011-12-12",
       "file": "days/2011-12-12.json",
-      "size_bytes": 480627,
-      "sha256": "b0866bd43484ce8cf7dea83c6f1a713f41d27bc9288a6eb1e9ef6d2e6d23165f",
+      "size_bytes": 485391,
+      "sha256": "c210304a1948f366f26826484a44972e6a86fc88c6ff433af367e0fbcf46b484",
       "candidate_count": 889
     },
     {
       "date": "2011-12-13",
       "file": "days/2011-12-13.json",
-      "size_bytes": 480681,
-      "sha256": "cd1c0fb7ca0041361eebcc20d71895720ef6eef1cdb5fbe966cffa7e4bb91325",
+      "size_bytes": 485514,
+      "sha256": "09ec509d1294b2743b84badad7ba447d8c1b2bda59556067bc0ac8a53305484a",
       "candidate_count": 885
     },
     {
       "date": "2011-12-14",
       "file": "days/2011-12-14.json",
-      "size_bytes": 478221,
-      "sha256": "49ef6722e005e28a2a8302d24c3b281e99c1230d737fec3589af672617191f8a",
+      "size_bytes": 483082,
+      "sha256": "7c9c620963fa7589967974303af94e916226296fc6eb904249c9ea73adafe028",
       "candidate_count": 881
     },
     {
       "date": "2011-12-15",
       "file": "days/2011-12-15.json",
-      "size_bytes": 494255,
-      "sha256": "5d3c06c5e7a9ac4d87fea6105b02264cf8c123918c25ed74869affede019f677",
+      "size_bytes": 499324,
+      "sha256": "32dd59fa198cfcb8cf3c02f460fc216b5ff8f56f9e8d990c0d96b731f92b2b68",
       "candidate_count": 902
     },
     {
       "date": "2011-12-16",
       "file": "days/2011-12-16.json",
-      "size_bytes": 484504,
-      "sha256": "e2e0e9c2cfd8e9ad8af78741fe0c6e1dacc61e4842193ba8f38877a3f596596e",
+      "size_bytes": 489540,
+      "sha256": "ddaabb49bde6491593eb909464f44895699ee0f8481487c703848e3795a0b1c2",
       "candidate_count": 887
     },
     {
       "date": "2011-12-19",
       "file": "days/2011-12-19.json",
-      "size_bytes": 547245,
-      "sha256": "60f4cd5df2d77401e441d9df9881f57f9158e392ab1b563788f402c3736e4c73",
+      "size_bytes": 552775,
+      "sha256": "7a6631530db8776be254e192d984b3e45dec4ef393632e2eb4907e9adba25ede",
       "candidate_count": 1013
     },
     {
       "date": "2011-12-20",
       "file": "days/2011-12-20.json",
-      "size_bytes": 542774,
-      "sha256": "0bd789c83008f9f725a737d746bdedf231a9b842cf908f74a93d85b011065cb5",
+      "size_bytes": 548217,
+      "sha256": "b6fe1e7fbe469e4acb51c92c3fb47e1441ae9075e66206b6d3d3169e9004db89",
       "candidate_count": 1010
     },
     {
       "date": "2011-12-21",
       "file": "days/2011-12-21.json",
-      "size_bytes": 545284,
-      "sha256": "3507786f62610c722212078370472e5d2003945ba894cb54f7d39b32ae131e07",
+      "size_bytes": 550701,
+      "sha256": "d1e6598bb3545deb2f5cd5a0a2589ebe3da153ec629ae3ebd3cb08c31853626e",
       "candidate_count": 1001
     },
     {
       "date": "2011-12-22",
       "file": "days/2011-12-22.json",
-      "size_bytes": 536372,
-      "sha256": "22ea84e8d0d907106b598880b885fb3feafe8898f7762908f6b63e2245ac4c33",
+      "size_bytes": 541908,
+      "sha256": "c87c3bdeedf57bdb317e9ec4239e627f39edf2d0d9fa3afb7b8dc1839626dd07",
       "candidate_count": 994
     },
     {
       "date": "2011-12-23",
       "file": "days/2011-12-23.json",
-      "size_bytes": 526828,
-      "sha256": "826d92b99e286079764bcf0e9891a7f070625b8dba45509c6399e453185eab8e",
+      "size_bytes": 532330,
+      "sha256": "0b5cce6d1301281e395948cad56ac42043a5639d7b5d0dcfe680aede89e133f6",
       "candidate_count": 970
     },
     {
       "date": "2011-12-27",
       "file": "days/2011-12-27.json",
-      "size_bytes": 516206,
-      "sha256": "26f52886f393a917e51e7859c5790beaa791f1a49ebeffeee189ace673df3d0c",
+      "size_bytes": 521345,
+      "sha256": "2b0bb0fd62e7dd7cff471060754b095f97c52288b686bcabbae5bb89315af076",
       "candidate_count": 963
     },
     {
       "date": "2011-12-28",
       "file": "days/2011-12-28.json",
-      "size_bytes": 519250,
-      "sha256": "3612ff4b0e2d2d2f7cc0dc4f877b1b77195b5928d4679e413aa076a84fee5c38",
+      "size_bytes": 524405,
+      "sha256": "b3835f0310df94399bbc95c5719141748c94513a677430aee9c0353c6bf87c1e",
       "candidate_count": 963
     },
     {
       "date": "2011-12-29",
       "file": "days/2011-12-29.json",
-      "size_bytes": 533948,
-      "sha256": "e6ee6afc960c6b2cf61839f7df8003959f315fd8bb2331f243aa439840c699ad",
+      "size_bytes": 539504,
+      "sha256": "6705a1d2879751e94fc2e58c7eab4408eda7302f0639ff98fe795df5335492fd",
       "candidate_count": 985
     },
     {
       "date": "2011-12-30",
       "file": "days/2011-12-30.json",
-      "size_bytes": 525716,
-      "sha256": "3802d76ef3aeae670098f162bad72bfc431fdcbc7d8fcda4586074f9cfa8d65b",
+      "size_bytes": 531137,
+      "sha256": "c331aa422c9b109e0665539b553aad7e076f1e09f2e1f228c6bb5762328b8f79",
       "candidate_count": 962
     }
   ],
@@ -1466,13 +1472,13 @@
     ]
   },
   "calibration_summary": {
-    "module_version": "1.0.2",
+    "module_version": "1.1.2",
     "raw_svi_expiry_fits": 2698,
-    "raw_svi_fit_ok": 2479,
-    "raw_svi_fit_failed": 39,
+    "raw_svi_fit_ok": 2512,
+    "raw_svi_fit_failed": 6,
     "raw_svi_insufficient": 180,
-    "raw_svi_butterfly_grid_pass": 1070,
-    "raw_svi_butterfly_grid_review": 1448,
+    "raw_svi_butterfly_grid_pass": 1071,
+    "raw_svi_butterfly_grid_review": 1447,
     "ssvi_snapshots": 197,
     "ssvi_fit_ok": 197,
     "ssvi_calendar_pass": 197,
@@ -1489,5 +1495,11 @@
       "excluded_dte_lt_7": 2512
     },
     "interpretation": "Optimizer FIT_OK is not an arbitrage-free result. SSVI calendar and butterfly fields are finite-grid / sufficient-condition diagnostics, not a global proof."
+  },
+  "analytics_index": {
+    "file": "analytics/history.json",
+    "size_bytes": 237697,
+    "sha256": "0d244fa03ba075781fb59bb8344b5ee705b234b52bc36cb467f293a37d37b5aa",
+    "snapshot_count": 197
   }
 }

@@ -1,45 +1,43 @@
-# GitHub Pages — QQQ Historical Options Lab
+# QQQ Historical Options Lab
 
-This folder contains the static research overview and Module 2 Options Chain Explorer.
+A static historical research website for QQQ end-of-day options data. Python/Colab builds and audits the datasets; GitHub Pages serves the generated HTML, JavaScript, CSS and JSON artifacts. The browser does not read Parquet and GitHub Pages does not execute Python.
 
-## Publish
+## Project modules
 
-1. Run the `notebooks/01_options_chain_explorer.ipynb` notebook in Google Colab using the v0.2 audited output ZIP and the project ZIP.
-2. The notebook creates a Pages deployment ZIP containing the static `docs/` site plus `assets/data/options_chain/` JSON shards.
-3. Extract that ZIP into the repository's `docs/` directory (replace the existing static files, keep the project source in the repository root).
-4. In GitHub repository Settings → Pages, publish from branch `main`, folder `/docs`.
+- **Module 1 — Data Audit:** audits the source Parquet and produces traceable quality flags and reports. The audited raw dataset remains the source of truth.
+- **Module 2 — Options Chain Explorer:** read-only historical EOD chain search, filters, pagination and contract history. It is not live options flow; OI does not identify dealer/customer net positioning.
+- **Module 3 — Volatility Surface:** historical IV Smile/Skew, Term Structure proxies, 3D observations, Raw SVI, SSVI, arbitrage diagnostics, historical analytics and P2 research validation.
 
-The browser never reads Parquet. Python reads `audited_rows.parquet` and generates date-partitioned JSON files and contract-history buckets. The full Parquet remains outside the public Pages folder.
+## Architecture and data
 
-## Data bundle layout
+The authoritative options-chain source is Parquet kept outside the public website/repository. Notebooks/scripts process it with Python and export date-partitioned JSON shards. The browser reads `assets/data/options_chain/` and `assets/data/volatility/`. Never publish the raw Parquet or vendor data unless redistribution terms permit it.
 
-```text
-assets/data/options_chain/
-├── manifest.json
-├── days/YYYY-MM-DD.json
-└── contract-history/bucket-NN.json
+The repository currently has `index.html`, `chain.html` and `volatility.html` at its root. Configure GitHub Pages to publish from the matching branch/root folder used by the repository; do not assume a `docs/` subdirectory unless the repository settings explicitly use it.
+
+## Module 3 v1.1.2
+
+Release details: `MODULE_03_V1.1.2_RELEASE_NOTES.md` and `MODULE_03_V1.1.2_PERFORMANCE_AUDIT.md`.
+
+The P2 pipeline is reproducible through:
+
+```bash
+PYTHONPATH=src python scripts/run_module3_pipeline.py
 ```
 
-The manifest carries per-file sizes and SHA-256 digests. The frontend loads one daily shard at a time and one history bucket when an exact Contract ID is requested.
+This report-only command reads the existing daily JSON and does not rewrite daily shards. To rebuild Raw SVI/SSVI and regenerate dependent reports/shards, first back up the data and run:
 
-## Important
+```bash
+PYTHONPATH=src python scripts/run_module3_pipeline.py --recalibrate
+```
 
-The exported JSON contains a selected representation of the market data. Before committing or publishing it to a public GitHub Pages site, check that the data vendor's terms allow redistribution. The repository may be private while the published Pages site is still publicly accessible.
+The recalibration command requires `inputs/QQQ_underlying_daily.csv` with exact-date `date,close` values. Optional `risk_free_rate` and `dividend_yield` columns are accepted as continuously compounded annual decimals. When columns or values are missing, the explicit research defaults are r=0.0005 and q=0.0094; they are approximations, not historical daily curves. No forward-fill is performed.
 
+## Validation
 
-### Module 3 v1.0.2
+```bash
+PYTHONPATH=src pytest -q
+python -m compileall -q src scripts tests
+for f in assets/js/*.js; do node --check "$f"; done
+```
 
-See `MODULE_03_V1.0.2_RELEASE_NOTES.md` for the full SSVI surface coverage policy, Term Structure definitions, 25D availability notes, and expiry-level calibration report.
-
-
-### Module 3 v1.1.0 — P2 Research Validation
-
-The P2 research-validation layer adds calibration failure diagnostics, bounded sensitivity analysis, chronological one-step walk-forward scoring, SSVI parameter stability, and expanded Raw SVI butterfly grid checks.
-
-- Methodology: `MODULE_03_P2_RESEARCH_VALIDATION.md`
-- Release notes: `MODULE_03_V1.1.0_P2_RELEASE_NOTES.md`
-- P2 notebook: `notebooks/03_module3_p2_validation.ipynb`
-- Canonical report/rebuild runner: `scripts/run_module3_pipeline.py`
-- Machine-readable results: `assets/data/volatility/reports/p2_validation_summary.json`
-
-The default pipeline mode rebuilds reports from the existing daily JSON. Add `--recalibrate` only after backing up the daily JSON directory; that mode reruns Raw SVI/SSVI and rewrites daily shards. The P2 walk-forward output is a research benchmark, not a trading strategy or a claim of predictive skill.
+Read all calibration and research diagnostics with their limitations. `FIT_OK` is optimizer convergence, not an arbitrage-free guarantee. Finite-grid and sufficient-condition checks are diagnostics, not universal proofs. The walk-forward results are a one-step persistence benchmark on a limited historical sample, not a validated trading strategy or evidence of robust forecasting skill.

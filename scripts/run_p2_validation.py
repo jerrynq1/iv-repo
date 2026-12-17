@@ -22,6 +22,7 @@ def main() -> None:
         "walk_forward_transitions": summary["walk_forward"]["evaluated_transitions"],
         "sensitivity_configs": len(summary["sensitivity"]["configurations"]),
         "arbitrage_grid_rows": summary["expanded_arbitrage_grid"]["diagnostic_rows"],
+        "walk_forward_scored_expiries_with_theta_extrapolation": summary["walk_forward"]["scored_expiries_with_theta_extrapolation"],
     }, indent=2))
 
 if __name__ == "__main__":

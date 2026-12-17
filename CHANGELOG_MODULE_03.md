@@ -1,3 +1,23 @@
+# Module 3 Changelog
+
+## v1.1.2 — Full source audit and analytics consistency
+
+- Rebuilt Historical Analytics from canonical daily shards to correct stale Raw SVI/SSVI error history.
+- Added SSVI RMSE in total-variance units and manifest checksum for the analytics index.
+- Added daily-shard-to-history consistency and analytics-checksum regression tests.
+- Added fingerprinted SSVI resume to skip unchanged snapshot fits safely.
+- Revalidated all Module 2 dataset hashes and full Module 3 QA.
+
+## v1.1.1 — Performance, reproducibility and source audit
+
+- Centralized carry defaults and aligned Parquet export with recalibration: per-date CSV rate/dividend values override defaults; missing inputs use explicit user-supplied approximations, with per-field/per-row provenance.
+- Reused one Raw SVI IV-space calibration engine for production and sensitivity, with a shared 2,000-evaluation limit and precise optimizer convergence metadata.
+- Added exact Raw SVI derivatives for butterfly diagnostics and improved walk-forward extrapolation accounting.
+- Sorted SSVI parameter stability chronologically and exposed the previous-valid-fit gap.
+- Bounded Options Chain caches, aborted superseded fetches, ignored stale responses and prevented unnecessary snapshot-level Plotly redraws.
+- Replaced JSON-derived HTML interpolation in the dashboard with safe DOM text nodes.
+- Updated the main Colab notebook, release finalizer, manifest version and project documentation.
+
 # Module 3 v0.4.0 — Volatility Surface
 
 - Added audited-Parquet candidate screening without modifying source rows.

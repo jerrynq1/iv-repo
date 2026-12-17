@@ -6,16 +6,45 @@ function setMetric(index, value) {
 }
 function renderChecks(checks=[]) {
   const root = el('checks-list');
-  if (!checks.length) { root.innerHTML = '<p class="muted">No audit report loaded.</p>'; return; }
-  root.innerHTML = checks.map(c => `<div class="check-row"><span>${c.label}</span><small>${fmt(c.count)}</small><span class="pill ${c.status}">${c.status}</span></div>`).join('');
+  root.replaceChildren();
+  if (!checks.length) {
+    const p = document.createElement('p'); p.className = 'muted';
+    p.textContent = 'No audit report loaded.'; root.appendChild(p); return;
+  }
+  const allowedStatuses = new Set(['PASS', 'WARN', 'FAIL', 'REVIEW', 'INFO']);
+  for (const check of checks) {
+    const row = document.createElement('div'); row.className = 'check-row';
+    const label = document.createElement('span'); label.textContent = String(check.label ?? '');
+    const count = document.createElement('small'); count.textContent = fmt(check.count);
+    const status = document.createElement('span');
+    const statusText = String(check.status ?? 'UNKNOWN').toUpperCase();
+    status.className = `pill ${allowedStatuses.has(statusText) ? statusText.toLowerCase() : 'unknown'}`;
+    status.textContent = statusText;
+    row.append(label, count, status); root.appendChild(row);
+  }
 }
 function renderMonthly(monthly={}) {
   const root = el('monthly-chart');
+  root.replaceChildren();
   const entries = Object.entries(monthly);
-  if (!entries.length) { root.innerHTML = '<p class="muted">Monthly profile appears after audit.</p>'; return; }
-  const max = Math.max(...entries.map(x => x[1]), 1);
-  root.innerHTML = entries.map(([month,count]) => `<div class="month-row"><span>${month}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.max(1, count/max*100)}%"></div></div><span class="month-count">${fmt(count)}</span></div>`).join('');
+  if (!entries.length) {
+    const p = document.createElement('p'); p.className = 'muted';
+    p.textContent = 'Monthly profile appears after audit.'; root.appendChild(p); return;
+  }
+  const numeric = entries.map(([month, count]) => [month, Number(count)]).filter(([, count]) => Number.isFinite(count) && count >= 0);
+  const max = Math.max(...numeric.map(([, count]) => count), 1);
+  for (const [month, count] of numeric) {
+    const row = document.createElement('div'); row.className = 'month-row';
+    const label = document.createElement('span'); label.textContent = month;
+    const track = document.createElement('div'); track.className = 'bar-track';
+    const fill = document.createElement('div'); fill.className = 'bar-fill';
+    fill.style.width = `${Math.min(100, Math.max(1, count / max * 100))}%`;
+    track.appendChild(fill);
+    const value = document.createElement('span'); value.className = 'month-count'; value.textContent = fmt(count);
+    row.append(label, track, value); root.appendChild(row);
+  }
 }
+
 async function loadAudit() {
   try {
     const response = await fetch('assets/data/audit_summary.json', {cache:'no-store'});

@@ -3,6 +3,8 @@
   const BASE = 'assets/data/volatility/';
   let manifest = null;
   let dayPayload = null;
+  let dayLoadRequestId = 0;
+  let dayLoadAbortController = null;
   const fmt = (x) => Number(x).toLocaleString('en-US');
   const pct = (x) => x == null || !Number.isFinite(Number(x)) ? '—' : `${Number(x).toFixed(2)}%`;
   const plotLayout = (title, xTitle, yTitle) => ({
@@ -32,8 +34,9 @@
   function renderCalibrationReport(expiries) {
     const body=$('calibration-report-body'); if(!body)return; body.replaceChildren();
     const rows=[];
+    const supportByDte = new Map((dayPayload?.ssvi?.surface?.support_by_expiry||[]).map(x=>[Number(x.dte),x]));
     for(const e of expiries||[]){
-      const f=e.svi||{}, support=(dayPayload?.ssvi?.surface?.support_by_expiry||[]).find(x=>Number(x.dte)===Number(e.dte));
+      const f=e.svi||{}, support=supportByDte.get(Number(e.dte));
       const status=f.status||'NOT_RUN', arb=f.arbitrage_grid_status||'NOT_CHECKED';
       const ksupport=support?.status==='OBSERVED_SUPPORT'?`${Number(support.k_min).toFixed(3)} to ${Number(support.k_max).toFixed(3)} (${support.n_strikes} strikes)`:'No support metadata';
       const row={expiration:e.expiration,dte:e.dte,n:f.n_points??0,status,rmse:f.rmse_iv_pp??null,mae:f.mae_iv_pp??null,butterfly:arb,support:ksupport}; rows.push(row);
@@ -48,7 +51,9 @@
     const el = $(id); if (!el) return;
     if (window.Plotly) Plotly.purge(el);
     el.dataset.plotted = '';
-    el.innerHTML = `<p class="muted">${message}</p>`;
+    const note = document.createElement('p');
+    note.className = 'muted'; note.textContent = message;
+    el.replaceChildren(note);
   }
   function renderPlot(id, traces, layout, config={responsive:true,displaylogo:false}) {
     const el=$(id); if(!el || !window.Plotly) return;
@@ -70,9 +75,9 @@
     cards.push({title:'SSVI · SNAPSHOT-WIDE',text:`Optimizer: ${ssvi.status||'NOT_RUN'}\nUsable expiries: ${ssvi.usable_expiries??0}\nRMSE IV: ${ssvi.rmse_iv_pp==null?'—':Number(ssvi.rmse_iv_pp).toFixed(3)+' pp'}\nButterfly sufficient conditions: ${ssvi.ssvi_butterfly_sufficient_conditions_grid===true?'PASS':ssvi.ssvi_butterfly_sufficient_conditions_grid===false?'REVIEW':'NOT CHECKED'}\nCalendar monotonicity: ${ssvi.calendar_monotone_grid===true?'PASS':ssvi.calendar_monotone_grid===false?'REVIEW':'NOT CHECKED'}\nNote: grid/sufficient-condition diagnostics are not a global proof.\n(ρ,η,γ): ${[ssvi.rho,ssvi.eta,ssvi.gamma].map(x=>x==null?'—':Number(x).toFixed(5)).join(', ')}`});
     cards.push({title:'FORWARD · MODEL CONVENTION',text:`F = S·exp((r−q)T)\nk = ln(K/F)\nr = 0.05% · 3M T-bill approximation\nq = 0.94% · QQQ dividend approximation\nCarry: user-supplied constant 2011 approximation\nIV vendor convention and source Delta remain unverified`});
     for(const c of cards){const el=document.createElement('div');el.className='fit-card';const b=document.createElement('b');b.textContent=c.title;const p=document.createElement('p');p.style.whiteSpace='pre-line';p.textContent=c.text;el.append(b,p);root.appendChild(el);}
-    renderCalibrationCharts(expiry);
+    renderSelectedExpiryCharts(expiry);
   }
-  function renderCalibrationCharts(expiry){
+  function renderSelectedExpiryCharts(expiry){
     const svi=expiry?.svi||{}; const obs=svi.observations||{}; const curve=svi.curve||{};
     $('raw-svi-meta').textContent=expiry?`${expiry.expiration} · ${expiry.dte} DTE`:'—';
     if(svi.status==='FIT_OK' && curve.k?.length){
@@ -84,13 +89,15 @@
     }else{
       noPlot('raw-svi-chart',`Raw SVI unavailable: ${svi.status||'NO_FIT'}`);noPlot('svi-residual-chart','Residuals are unavailable until a Raw SVI fit succeeds.');
     }
+  }
+  function renderSnapshotCalibrationCharts(){
     const ssvi=dayPayload?.ssvi||{}; const surf=ssvi.surface;
     $('ssvi-meta').textContent=ssvi.status==='FIT_OK'?`${ssvi.usable_expiries} expiries · ρ ${Number(ssvi.rho).toFixed(3)} · η ${Number(ssvi.eta).toFixed(3)} · γ ${Number(ssvi.gamma).toFixed(3)}`:(ssvi.status||'NOT RUN');
     if(surf?.iv_pct_by_T?.length){
       const x=surf.T.map(()=>surf.k); const y=surf.dte.map(d=>surf.k.map(()=>d));
       const market=(dayPayload.surface_points||[]).filter(p=>p.log_moneyness!=null&&validIv(p)&&Number.isFinite(Number(p.dte)));
-      const support=(surf.support_by_expiry||[]);
-      const supportFor=d=>support.find(x=>Math.abs(Number(x.dte)-Number(d))<.51);
+      const supportByDte=new Map((surf.support_by_expiry||[]).map(row=>[Math.round(Number(row.dte)),row]));
+      const supportFor=d=>supportByDte.get(Math.round(Number(d)));
       const inScreen=p=>Number(p.dte)>=7&&Number(p.iv_pct)>=3&&Number(p.iv_pct)<=200&&p.review_flag!==true&&p.spread_pct_mid!=null&&Number.isFinite(Number(p.spread_pct_mid))&&Number(p.spread_pct_mid)<=.25;
       const supported=market.filter(inScreen),review=market.filter(p=>!inScreen(p));
       const supportLabel=p=>{const r=supportFor(p.dte);return r?.status==='OBSERVED_SUPPORT'&&Number(p.log_moneyness)>=Number(r.k_min)&&Number(p.log_moneyness)<=Number(r.k_max)?'inside observed k-support':'outside observed k-support / extrapolation';};
@@ -128,7 +135,6 @@
     $('metric-bf25').textContent=expiry.bf25_source_delta_proxy_pp==null?'—':`${Number(expiry.bf25_source_delta_proxy_pp).toFixed(2)} pp`;
     $('metric-rr25-status').textContent=metricAvailability(expiry,'rr25');
     $('metric-bf25-status').textContent=metricAvailability(expiry,'bf25');
-    renderCalibrationReport(dayPayload.expirations);
     renderFits(expiry);
   }
   function renderDay() {
@@ -152,19 +158,36 @@
     const termTrace=(field,name,side)=>{const rows=term.filter(e=>e[field]!=null);return {type:'scatter',mode:'lines+markers',connectgaps:false,name,x:rows.map(e=>e.dte),y:rows.map(e=>e[field]),customdata:rows.map(e=>[e.expiration,side==='BOTH'?deltaBandCount(e,'C')+deltaBandCount(e,'P'):deltaBandCount(e,side)]),marker:{size:6},hovertemplate:'%{customdata[0]}<br>DTE %{x}<br>IV %{y:.2f}%<br>Valid observations in ±0.10 Delta band: %{customdata[1]}<extra>'+name+'</extra>'};};
     renderPlot('term-chart',[termTrace('atm_iv_delta_proxy_pct','Combined ATM proxy','BOTH'),termTrace('call_atm_iv_delta_proxy_pct','Call +0.50 Delta proxy','C'),termTrace('put_atm_iv_delta_proxy_pct','Put −0.50 Delta proxy','P')],plotLayout('', 'Calendar DTE', 'IV proxy (%)'),{responsive:true,displaylogo:false});
     const points=dayPayload.surface_points || [];
-    const x=points.map(p=>mode?p.log_moneyness:p.strike);
     const valid=points.filter(p=>(mode?Number.isFinite(Number(p.log_moneyness)):Number.isFinite(Number(p.strike)))&&Number.isFinite(Number(p.iv_pct))&&Number(p.iv_pct)>0&&Number(p.dte)>0);
     const surfaces=['C','P'].map((right,i)=>{const rows=valid.filter(p=>p.right===right);return {type:'scatter3d',mode:'markers',name:right==='C'?'Calls':'Puts',x:rows.map(p=>mode?p.log_moneyness:p.strike),y:rows.map(p=>p.dte),z:rows.map(p=>p.iv_pct),marker:{size:3,opacity:.72},hovertemplate:`${mode?'k':'Strike'} %{x}<br>DTE %{y}<br>IV %{z:.2f}%<extra>${right}</extra>`};});
     renderPlot('surface-chart',surfaces,{paper_bgcolor:'rgba(0,0,0,0)',font:{color:'#a9bdd0',family:'DM Mono, monospace',size:10},margin:{l:0,r:0,t:8,b:0},scene:{xaxis:{title:mode?'log(K/F)':'Strike',gridcolor:'#1b3045'},yaxis:{title:'DTE',gridcolor:'#1b3045'},zaxis:{title:'IV (%)',gridcolor:'#1b3045'},bgcolor:'rgba(5,12,21,.25)'},legend:{orientation:'h',y:1.02,x:0}});
+    renderCalibrationReport(expiries);
+    renderSnapshotCalibrationCharts();
     if (expiries.length) {sel.value=expiries[0].expiration;renderExpiry(sel.value);} else {noPlot('smile-chart','No positive-DTE quote candidates for this snapshot.');}
     $('load-message').textContent=`Loaded ${fmt(dayPayload.candidate_count)} candidate observations across ${expiries.length} expirations. Source rows are not overwritten.`;
   }
   async function loadDate(date) {
-    const entry=manifest.days.find(d=>d.date===date); if(!entry) return;
-    $('load-message').textContent=`Loading ${entry.file}…`;
-    const res=await fetch(BASE+entry.file,{cache:'no-cache'}); if(!res.ok) throw new Error(`HTTP ${res.status} loading ${entry.file}`);
-    dayPayload=await res.json(); renderDay();
-    status(`DATA READY · ${manifest.dataset.date_min} → ${manifest.dataset.date_max}`,'pass');
+    const entry = manifest.days.find(d => d.date === date);
+    if (!entry) return;
+    const requestId = ++dayLoadRequestId;
+    dayLoadAbortController?.abort();
+    const controller = new AbortController();
+    dayLoadAbortController = controller;
+    $('load-message').textContent = `Loading ${entry.file}…`;
+    try {
+      const res = await fetch(BASE + entry.file, {cache:'no-cache', signal:controller.signal});
+      if (!res.ok) throw new Error(`HTTP ${res.status} loading ${entry.file}`);
+      const payload = await res.json();
+      if (requestId !== dayLoadRequestId || $('snapshot-date').value !== date) return;
+      dayPayload = payload;
+      renderDay();
+      status(`DATA READY · ${manifest.dataset.date_min} → ${manifest.dataset.date_max}`, 'pass');
+    } catch (error) {
+      if (requestId !== dayLoadRequestId || error.name === 'AbortError') return;
+      throw error;
+    } finally {
+      if (requestId === dayLoadRequestId) dayLoadAbortController = null;
+    }
   }
   async function init() {
     try {

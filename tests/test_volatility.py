@@ -77,3 +77,49 @@ def test_ssvi_global_fit_runs_on_synthetic_expiry_slices():
     fit = fit_ssvi_global(slices)
     assert fit["status"] == "FIT_OK"
     assert fit["usable_expiries"] == 4
+
+
+def test_underlying_csv_uses_canonical_carry_defaults_and_explicit_overrides(tmp_path):
+    from qqq_lab.config import DEFAULT_RISK_FREE_RATE_ANNUAL, DEFAULT_DIVIDEND_YIELD_ANNUAL, RAW_SVI_MAX_NFEV
+    assert RAW_SVI_MAX_NFEV == 2000
+    from qqq_lab.volatility import _load_spot_csv
+
+    default_path = tmp_path / 'underlying_default.csv'
+    pd.DataFrame({'date': ['2011-01-03'], 'close': [56.0]}).to_csv(default_path, index=False)
+    default_spot = _load_spot_csv(default_path)
+    assert np.isclose(default_spot.loc[0, 'risk_free_rate'], DEFAULT_RISK_FREE_RATE_ANNUAL)
+    assert np.isclose(default_spot.loc[0, 'dividend_yield'], DEFAULT_DIVIDEND_YIELD_ANNUAL)
+    assert default_spot.attrs['risk_free_rate_column_supplied'] is False
+    assert default_spot.attrs['dividend_yield_column_supplied'] is False
+    assert bool(default_spot.loc[0, 'risk_free_rate_from_csv']) is False
+    assert bool(default_spot.loc[0, 'dividend_yield_from_csv']) is False
+
+    override_path = tmp_path / 'underlying_override.csv'
+    pd.DataFrame({
+        'date': ['2011-01-03', '2011-01-04'],
+        'close': [56.0, 57.0],
+        'risk_free_rate': [0.01, np.nan],
+        'dividend_yield': [0.02, 0.03],
+    }).to_csv(override_path, index=False)
+    override_spot = _load_spot_csv(override_path)
+    assert np.isclose(override_spot.loc[0, 'risk_free_rate'], 0.01)
+    assert np.isclose(override_spot.loc[1, 'risk_free_rate'], DEFAULT_RISK_FREE_RATE_ANNUAL)
+    assert np.isclose(override_spot.loc[1, 'dividend_yield'], 0.03)
+    assert bool(override_spot.loc[0, 'risk_free_rate_from_csv']) is True
+    assert bool(override_spot.loc[1, 'risk_free_rate_from_csv']) is False
+    assert bool(override_spot.loc[1, 'dividend_yield_from_csv']) is True
+
+
+def test_shared_iv_space_svi_engine_fits_synthetic_smile():
+    from qqq_lab.volatility import fit_raw_svi_iv_space
+
+    k = np.linspace(-0.5, 0.5, 25)
+    maturity = 0.25
+    total_variance = svi_total_variance(k, 0.02, 0.12, -0.25, 0.03, 0.18)
+    iv = np.sqrt(total_variance / maturity)
+    fit = fit_raw_svi_iv_space(k, iv, maturity)
+    assert fit['status'] == 'FIT_OK'
+    assert fit['rmse_iv_pp'] < 1e-3
+    assert fit['optimizer_successful_starts'] >= 1
+    assert fit['optimizer_returned_starts'] == fit['optimizer_attempts']
+    assert len(fit['observations']['k']) == len(k)

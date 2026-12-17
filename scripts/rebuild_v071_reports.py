@@ -8,7 +8,7 @@ for p in sorted(DAYS.glob('*.json')):
  if cal.get('calibration_screen'):
   screened['snapshots_with_screen']+=1
  if ss.get('status'):
-  ssvi.append({'date':d['date'],'status':ss.get('status'),'usable_expiries':ss.get('usable_expiries'),'rmse_iv_pp':ss.get('rmse_iv_pp'),'calendar_monotone_grid':ss.get('calendar_monotone_grid'),'ssvi_butterfly_sufficient_conditions_grid':ss.get('ssvi_butterfly_sufficient_conditions_grid')})
+  ssvi.append({'date':d['date'],'status':ss.get('status'),'usable_expiries':ss.get('usable_expiries'),'rmse_iv_pp':ss.get('rmse_iv_pp'),'rmse_total_variance':ss.get('rmse_total_variance'),'calendar_monotone_grid':ss.get('calendar_monotone_grid'),'ssvi_butterfly_sufficient_conditions_grid':ss.get('ssvi_butterfly_sufficient_conditions_grid')})
   screened['ssvi_ok']+=ss.get('status')=='FIT_OK'; screened['ssvi_calendar_pass']+=ss.get('calendar_monotone_grid') is True; screened['ssvi_butterfly_pass']+=ss.get('ssvi_butterfly_sufficient_conditions_grid') is True
  for e in d.get('expirations',[]):
   f=e.get('svi',{}); status=f.get('status')

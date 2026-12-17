@@ -33,13 +33,17 @@ def main() -> None:
         source_underlying = ROOT / "inputs/QQQ_underlying_daily.csv"
         if not source_underlying.exists():
             raise SystemExit(f"Missing canonical underlying input: {source_underlying}")
-        run("build_calibration_v071.py", force_recalibrate=True)
+        # Reuse day shards already stamped with the exact engine/config; this
+        # makes interrupted recalibrations safely resumable without changing results.
+        run("build_calibration_v071.py")
         run("recalibrate_ssvi_v071.py")
         run("rebuild_v071_reports.py")
-        run("finalize_v101_qa.py")
+        run("finalize_v112_qa.py")
+        run("build_analytics_index.py")
     else:
         # Report-only mode must not rewrite any daily JSON shard.
         run("rebuild_v071_reports.py")
+        run("build_analytics_index.py")
     run("run_p2_validation.py")
     print("\nCanonical Module 3 pipeline completed. Run pytest and inspect reports before release.")
 

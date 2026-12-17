@@ -1,0 +1,265 @@
+# Module 3 v1.1.2 — Changed files
+
+Compared against the v1.1.0 full release ZIP supplied earlier in this conversation.
+
+- Added: **9 files** (this change list and deletion instruction are listed separately below).
+- Modified: **230 files**.
+- Deleted: **1 file** (ZIP extraction cannot remove this automatically).
+
+## Added files
+
+- `MODULE_03_V1.1.1_PERFORMANCE_AUDIT.md`
+- `MODULE_03_V1.1.1_RELEASE_NOTES.md`
+- `MODULE_03_V1.1.2_PERFORMANCE_AUDIT.md`
+- `MODULE_03_V1.1.2_RELEASE_NOTES.md`
+- `assets/data/volatility/reports/module3_v1.1.1_release_qa.json`
+- `assets/data/volatility/reports/module3_v1.1.2_release_qa.json`
+- `scripts/build_analytics_index.py`
+- `scripts/finalize_v112_qa.py`
+- `src/qqq_lab/config.py`
+
+## Modified files
+
+- `CHANGELOG_MODULE_03.md`
+- `MODULE_03_GUIDE.md`
+- `README.md`
+- `assets/data/volatility/analytics/history.json`
+- `assets/data/volatility/days/2011-03-23.json`
+- `assets/data/volatility/days/2011-03-24.json`
+- `assets/data/volatility/days/2011-03-25.json`
+- `assets/data/volatility/days/2011-03-28.json`
+- `assets/data/volatility/days/2011-03-29.json`
+- `assets/data/volatility/days/2011-03-30.json`
+- `assets/data/volatility/days/2011-03-31.json`
+- `assets/data/volatility/days/2011-04-01.json`
+- `assets/data/volatility/days/2011-04-04.json`
+- `assets/data/volatility/days/2011-04-05.json`
+- `assets/data/volatility/days/2011-04-06.json`
+- `assets/data/volatility/days/2011-04-07.json`
+- `assets/data/volatility/days/2011-04-08.json`
+- `assets/data/volatility/days/2011-04-11.json`
+- `assets/data/volatility/days/2011-04-12.json`
+- `assets/data/volatility/days/2011-04-13.json`
+- `assets/data/volatility/days/2011-04-14.json`
+- `assets/data/volatility/days/2011-04-15.json`
+- `assets/data/volatility/days/2011-04-18.json`
+- `assets/data/volatility/days/2011-04-19.json`
+- `assets/data/volatility/days/2011-04-20.json`
+- `assets/data/volatility/days/2011-04-21.json`
+- `assets/data/volatility/days/2011-04-25.json`
+- `assets/data/volatility/days/2011-04-26.json`
+- `assets/data/volatility/days/2011-04-27.json`
+- `assets/data/volatility/days/2011-04-28.json`
+- `assets/data/volatility/days/2011-04-29.json`
+- `assets/data/volatility/days/2011-05-02.json`
+- `assets/data/volatility/days/2011-05-03.json`
+- `assets/data/volatility/days/2011-05-04.json`
+- `assets/data/volatility/days/2011-05-05.json`
+- `assets/data/volatility/days/2011-05-06.json`
+- `assets/data/volatility/days/2011-05-09.json`
+- `assets/data/volatility/days/2011-05-10.json`
+- `assets/data/volatility/days/2011-05-11.json`
+- `assets/data/volatility/days/2011-05-12.json`
+- `assets/data/volatility/days/2011-05-13.json`
+- `assets/data/volatility/days/2011-05-16.json`
+- `assets/data/volatility/days/2011-05-17.json`
+- `assets/data/volatility/days/2011-05-18.json`
+- `assets/data/volatility/days/2011-05-19.json`
+- `assets/data/volatility/days/2011-05-20.json`
+- `assets/data/volatility/days/2011-05-23.json`
+- `assets/data/volatility/days/2011-05-24.json`
+- `assets/data/volatility/days/2011-05-25.json`
+- `assets/data/volatility/days/2011-05-26.json`
+- `assets/data/volatility/days/2011-05-27.json`
+- `assets/data/volatility/days/2011-05-31.json`
+- `assets/data/volatility/days/2011-06-01.json`
+- `assets/data/volatility/days/2011-06-02.json`
+- `assets/data/volatility/days/2011-06-03.json`
+- `assets/data/volatility/days/2011-06-06.json`
+- `assets/data/volatility/days/2011-06-07.json`
+- `assets/data/volatility/days/2011-06-08.json`
+- `assets/data/volatility/days/2011-06-09.json`
+- `assets/data/volatility/days/2011-06-10.json`
+- `assets/data/volatility/days/2011-06-13.json`
+- `assets/data/volatility/days/2011-06-14.json`
+- `assets/data/volatility/days/2011-06-15.json`
+- `assets/data/volatility/days/2011-06-16.json`
+- `assets/data/volatility/days/2011-06-17.json`
+- `assets/data/volatility/days/2011-06-20.json`
+- `assets/data/volatility/days/2011-06-21.json`
+- `assets/data/volatility/days/2011-06-22.json`
+- `assets/data/volatility/days/2011-06-23.json`
+- `assets/data/volatility/days/2011-06-24.json`
+- `assets/data/volatility/days/2011-06-27.json`
+- `assets/data/volatility/days/2011-06-28.json`
+- `assets/data/volatility/days/2011-06-29.json`
+- `assets/data/volatility/days/2011-06-30.json`
+- `assets/data/volatility/days/2011-07-01.json`
+- `assets/data/volatility/days/2011-07-05.json`
+- `assets/data/volatility/days/2011-07-06.json`
+- `assets/data/volatility/days/2011-07-07.json`
+- `assets/data/volatility/days/2011-07-08.json`
+- `assets/data/volatility/days/2011-07-11.json`
+- `assets/data/volatility/days/2011-07-12.json`
+- `assets/data/volatility/days/2011-07-13.json`
+- `assets/data/volatility/days/2011-07-14.json`
+- `assets/data/volatility/days/2011-07-15.json`
+- `assets/data/volatility/days/2011-07-18.json`
+- `assets/data/volatility/days/2011-07-19.json`
+- `assets/data/volatility/days/2011-07-20.json`
+- `assets/data/volatility/days/2011-07-21.json`
+- `assets/data/volatility/days/2011-07-22.json`
+- `assets/data/volatility/days/2011-07-25.json`
+- `assets/data/volatility/days/2011-07-26.json`
+- `assets/data/volatility/days/2011-07-27.json`
+- `assets/data/volatility/days/2011-07-28.json`
+- `assets/data/volatility/days/2011-07-29.json`
+- `assets/data/volatility/days/2011-08-01.json`
+- `assets/data/volatility/days/2011-08-02.json`
+- `assets/data/volatility/days/2011-08-03.json`
+- `assets/data/volatility/days/2011-08-04.json`
+- `assets/data/volatility/days/2011-08-05.json`
+- `assets/data/volatility/days/2011-08-08.json`
+- `assets/data/volatility/days/2011-08-09.json`
+- `assets/data/volatility/days/2011-08-10.json`
+- `assets/data/volatility/days/2011-08-11.json`
+- `assets/data/volatility/days/2011-08-12.json`
+- `assets/data/volatility/days/2011-08-15.json`
+- `assets/data/volatility/days/2011-08-16.json`
+- `assets/data/volatility/days/2011-08-17.json`
+- `assets/data/volatility/days/2011-08-18.json`
+- `assets/data/volatility/days/2011-08-19.json`
+- `assets/data/volatility/days/2011-08-22.json`
+- `assets/data/volatility/days/2011-08-23.json`
+- `assets/data/volatility/days/2011-08-24.json`
+- `assets/data/volatility/days/2011-08-25.json`
+- `assets/data/volatility/days/2011-08-26.json`
+- `assets/data/volatility/days/2011-08-29.json`
+- `assets/data/volatility/days/2011-08-30.json`
+- `assets/data/volatility/days/2011-08-31.json`
+- `assets/data/volatility/days/2011-09-01.json`
+- `assets/data/volatility/days/2011-09-02.json`
+- `assets/data/volatility/days/2011-09-06.json`
+- `assets/data/volatility/days/2011-09-07.json`
+- `assets/data/volatility/days/2011-09-08.json`
+- `assets/data/volatility/days/2011-09-09.json`
+- `assets/data/volatility/days/2011-09-12.json`
+- `assets/data/volatility/days/2011-09-13.json`
+- `assets/data/volatility/days/2011-09-14.json`
+- `assets/data/volatility/days/2011-09-15.json`
+- `assets/data/volatility/days/2011-09-16.json`
+- `assets/data/volatility/days/2011-09-19.json`
+- `assets/data/volatility/days/2011-09-20.json`
+- `assets/data/volatility/days/2011-09-21.json`
+- `assets/data/volatility/days/2011-09-22.json`
+- `assets/data/volatility/days/2011-09-23.json`
+- `assets/data/volatility/days/2011-09-26.json`
+- `assets/data/volatility/days/2011-09-27.json`
+- `assets/data/volatility/days/2011-09-28.json`
+- `assets/data/volatility/days/2011-09-29.json`
+- `assets/data/volatility/days/2011-09-30.json`
+- `assets/data/volatility/days/2011-10-03.json`
+- `assets/data/volatility/days/2011-10-04.json`
+- `assets/data/volatility/days/2011-10-05.json`
+- `assets/data/volatility/days/2011-10-06.json`
+- `assets/data/volatility/days/2011-10-07.json`
+- `assets/data/volatility/days/2011-10-10.json`
+- `assets/data/volatility/days/2011-10-11.json`
+- `assets/data/volatility/days/2011-10-12.json`
+- `assets/data/volatility/days/2011-10-13.json`
+- `assets/data/volatility/days/2011-10-14.json`
+- `assets/data/volatility/days/2011-10-17.json`
+- `assets/data/volatility/days/2011-10-18.json`
+- `assets/data/volatility/days/2011-10-19.json`
+- `assets/data/volatility/days/2011-10-20.json`
+- `assets/data/volatility/days/2011-10-21.json`
+- `assets/data/volatility/days/2011-10-24.json`
+- `assets/data/volatility/days/2011-10-25.json`
+- `assets/data/volatility/days/2011-10-26.json`
+- `assets/data/volatility/days/2011-10-27.json`
+- `assets/data/volatility/days/2011-10-28.json`
+- `assets/data/volatility/days/2011-10-31.json`
+- `assets/data/volatility/days/2011-11-01.json`
+- `assets/data/volatility/days/2011-11-02.json`
+- `assets/data/volatility/days/2011-11-03.json`
+- `assets/data/volatility/days/2011-11-04.json`
+- `assets/data/volatility/days/2011-11-07.json`
+- `assets/data/volatility/days/2011-11-08.json`
+- `assets/data/volatility/days/2011-11-09.json`
+- `assets/data/volatility/days/2011-11-10.json`
+- `assets/data/volatility/days/2011-11-11.json`
+- `assets/data/volatility/days/2011-11-14.json`
+- `assets/data/volatility/days/2011-11-15.json`
+- `assets/data/volatility/days/2011-11-16.json`
+- `assets/data/volatility/days/2011-11-17.json`
+- `assets/data/volatility/days/2011-11-18.json`
+- `assets/data/volatility/days/2011-11-21.json`
+- `assets/data/volatility/days/2011-11-22.json`
+- `assets/data/volatility/days/2011-11-23.json`
+- `assets/data/volatility/days/2011-11-25.json`
+- `assets/data/volatility/days/2011-11-28.json`
+- `assets/data/volatility/days/2011-11-29.json`
+- `assets/data/volatility/days/2011-11-30.json`
+- `assets/data/volatility/days/2011-12-01.json`
+- `assets/data/volatility/days/2011-12-02.json`
+- `assets/data/volatility/days/2011-12-05.json`
+- `assets/data/volatility/days/2011-12-06.json`
+- `assets/data/volatility/days/2011-12-07.json`
+- `assets/data/volatility/days/2011-12-08.json`
+- `assets/data/volatility/days/2011-12-09.json`
+- `assets/data/volatility/days/2011-12-12.json`
+- `assets/data/volatility/days/2011-12-13.json`
+- `assets/data/volatility/days/2011-12-14.json`
+- `assets/data/volatility/days/2011-12-15.json`
+- `assets/data/volatility/days/2011-12-16.json`
+- `assets/data/volatility/days/2011-12-19.json`
+- `assets/data/volatility/days/2011-12-20.json`
+- `assets/data/volatility/days/2011-12-21.json`
+- `assets/data/volatility/days/2011-12-22.json`
+- `assets/data/volatility/days/2011-12-23.json`
+- `assets/data/volatility/days/2011-12-27.json`
+- `assets/data/volatility/days/2011-12-28.json`
+- `assets/data/volatility/days/2011-12-29.json`
+- `assets/data/volatility/days/2011-12-30.json`
+- `assets/data/volatility/manifest.json`
+- `assets/data/volatility/reports/calibration_summary.json`
+- `assets/data/volatility/reports/calibration_summary.md`
+- `assets/data/volatility/reports/p2_calibration_failure_diagnostics.csv`
+- `assets/data/volatility/reports/p2_expanded_arbitrage_grid.csv`
+- `assets/data/volatility/reports/p2_sensitivity_detail.csv`
+- `assets/data/volatility/reports/p2_sensitivity_summary.csv`
+- `assets/data/volatility/reports/p2_ssvi_parameter_stability.csv`
+- `assets/data/volatility/reports/p2_validation_summary.json`
+- `assets/data/volatility/reports/p2_walk_forward_one_step.csv`
+- `assets/data/volatility/reports/ssvi_fit_diagnostics.csv`
+- `assets/data/volatility/reports/svi_fit_diagnostics.csv`
+- `assets/js/chain-explorer.js`
+- `assets/js/dashboard.js`
+- `assets/js/v09-analytics.js`
+- `assets/js/v10-analytics.js`
+- `assets/js/volatility.js`
+- `notebooks/02_volatility_surface.ipynb`
+- `scripts/build_calibration_v071.py`
+- `scripts/rebuild_v071_reports.py`
+- `scripts/recalibrate_ssvi_v071.py`
+- `scripts/run_module3_pipeline.py`
+- `scripts/run_p2_validation.py`
+- `src/qqq_lab/__init__.py`
+- `src/qqq_lab/research_validation.py`
+- `src/qqq_lab/volatility.py`
+- `tests/test_p2_validation.py`
+- `tests/test_release_v1.py`
+- `tests/test_volatility.py`
+
+## Deleted files
+
+- `scripts/finalize_v101_qa.py` — remove this file when applying the patch.
+
+## Applying the patch
+
+1. Back up the current repository.
+2. Extract the patch ZIP into the repository root and allow overwrite.
+3. Delete every path listed under **Deleted files** (the patch ZIP cannot perform deletions).
+4. Commit and push; GitHub Pages changes only after your deployment succeeds.
+
+The full ZIP is a clean complete repository snapshot. This list excludes itself and `PATCH_DELETE_FILES.txt` from the baseline diff to avoid self-referential entries.

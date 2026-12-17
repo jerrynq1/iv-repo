@@ -7,7 +7,7 @@
  const byDate=d=>H.days.find(x=>x.date===d),metric=(label,val)=>`<div class="v09-metric"><span>${label}</span><strong>${val}</strong></div>`;
  const validDays=()=>H.days.filter(x=>x.atm_iv_pct!=null&&Number.isFinite(Number(x.atm_iv_pct)));
  const sortedVals=()=>validDays().map(x=>Number(x.atm_iv_pct)).sort((a,b)=>a-b);
- const percentile=(v,vals)=>v==null||!vals.length?null:100*vals.filter(x=>x<=Number(v)).length/vals.length;
+ const percentile=(v,vals)=>{if(v==null||!vals.length)return null;const value=Number(v);if(!Number.isFinite(value))return null;let lo=0,hi=vals.length;while(lo<hi){const mid=(lo+hi)>>1;if(vals[mid]<=value)lo=mid+1;else hi=mid;}return 100*lo/vals.length;};
  const regime=p=>p==null?'INSUFFICIENT DATA':p<25?'LOW VOLATILITY':p<75?'MID-RANGE VOLATILITY':'HIGH VOLATILITY';
  const selectMainSnapshot=date=>{const main=$('snapshot-date');if(!main)return;if([...main.options].some(o=>o.value===date)){main.value=date;main.dispatchEvent(new Event('change',{bubbles:true}));main.scrollIntoView?.({behavior:'smooth',block:'center'});}};
  function render(){const a=byDate($('v09-date-a')?.value),b=byDate($('v09-date-b')?.value);if(!a||!b)return;

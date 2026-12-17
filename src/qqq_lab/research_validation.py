@@ -14,7 +14,8 @@ from typing import Any
 
 import numpy as np
 
-from .volatility import fit_raw_svi, svi_total_variance, svi_butterfly_g, ssvi_total_variance
+from .config import RAW_SVI_MAX_NFEV
+from .volatility import fit_raw_svi_iv_space, svi_total_variance, svi_butterfly_g, svi_total_variance_with_derivatives, ssvi_total_variance
 
 
 SENSITIVITY_CONFIGS = [
@@ -29,9 +30,18 @@ SENSITIVITY_CONFIGS = [
 
 def _read_days(days_dir: Path) -> list[dict[str, Any]]:
     days = []
+    seen_dates: set[str] = set()
     for path in sorted(days_dir.glob("*.json")):
         with path.open(encoding="utf-8") as f:
             day = json.load(f)
+        date_value = day.get("date")
+        if not isinstance(date_value, str) or not date_value:
+            raise ValueError(f"Daily shard has no ISO date field: {path}")
+        if date_value in seen_dates:
+            raise ValueError(f"Duplicate snapshot date in daily JSON shards: {date_value}")
+        if not isinstance(day.get("expirations", []), list):
+            raise ValueError(f"Invalid expirations array in daily JSON shard: {path}")
+        seen_dates.add(date_value)
         day["_source_path"] = str(path)
         days.append(day)
     return days
@@ -132,21 +142,23 @@ def diagnose_calibration(days: list[dict[str, Any]]) -> tuple[list[dict[str, Any
 def run_sensitivity(days: list[dict[str, Any]], *, snapshot_stride: int = 20) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Run a deterministic chronological sensitivity sample to keep calibration cost bounded.
 
-    Every fifth snapshot is included by default; this is a sensitivity sample,
-    not a full-sample recalibration.
+    Every ``snapshot_stride``-th chronological snapshot is included. The
+    default stride of 20 is a bounded sample, not a full-sample recalibration.
     """
     detail_rows: list[dict[str, Any]] = []
     summary_rows: list[dict[str, Any]] = []
+    grouped_rows: dict[str, list[dict[str, Any]]] = {cfg["name"]: [] for cfg in SENSITIVITY_CONFIGS}
     sampled_days = sorted(days, key=lambda d: d.get("date", ""))[::max(1, int(snapshot_stride))]
     for config in SENSITIVITY_CONFIGS:
         for day in sampled_days:
             for expiry in day.get("expirations", []):
                 k, iv, raw_count = _slice_points(expiry, config)
                 if len(np.unique(k)) >= 7:
-                    fit = fit_raw_svi(k, iv, int(expiry.get("dte", 0)) / 365.0, max_nfev=1500, multi_start=(config["name"] == "baseline"))
+                    # Use the exact same IV-space objective and multi-start policy as production.
+                    fit = fit_raw_svi_iv_space(k, iv, int(expiry.get("dte", 0)) / 365.0, max_nfev=RAW_SVI_MAX_NFEV, multi_start=True)
                 else:
                     fit = {"status": "INSUFFICIENT_POINTS", "n_points": int(len(k)), "reason": "fewer_than_7_unique_eligible_strikes"}
-                detail_rows.append({
+                detail = {
                     "config": config["name"], "date": day.get("date"),
                     "expiration": expiry.get("expiration"), "dte": expiry.get("dte"),
                     "raw_quote_points": raw_count, "eligible_unique_strikes": int(len(k)),
@@ -159,8 +171,10 @@ def run_sensitivity(days: list[dict[str, Any]], *, snapshot_stride: int = 20) ->
                     "arbitrage_grid_status": fit.get("arbitrage_grid_status"),
                     "min_dte": config["min_dte"], "iv_min_decimal": config["iv_min"],
                     "iv_max_decimal": config["iv_max"], "max_spread_pct_mid": config["max_spread_pct_mid"],
-                })
-        group = [r for r in detail_rows if r["config"] == config["name"]]
+                }
+                detail_rows.append(detail)
+                grouped_rows[config["name"]].append(detail)
+        group = grouped_rows[config["name"]]
         fitted = [r for r in group if r["status"] == "FIT_OK" and r["rmse_iv_pp"] is not None]
         summary_rows.append({
             "config": config["name"], "sampled_snapshots": len(sampled_days), "snapshot_stride": max(1, int(snapshot_stride)), "expiry_slices": len(group),
@@ -178,81 +192,146 @@ def run_sensitivity(days: list[dict[str, Any]], *, snapshot_stride: int = 20) ->
 
 
 def ssvi_parameter_stability(days: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Track SSVI parameter changes in chronological order.
+
+    Invalid snapshots remain visible but do not replace the previous valid
+    parameter set. The date/gap fields make that comparison explicit.
+    """
+    from datetime import date
+
     rows = []
     previous = None
-    for day in days:
+    for day in sorted(days, key=lambda item: item.get("date", "")):
         ssvi = day.get("ssvi") or {}
-        valid = ssvi.get("status") == "FIT_OK" and all(ssvi.get(k) is not None for k in ("rho", "eta", "gamma"))
-        current = {k: float(ssvi[k]) for k in ("rho", "eta", "gamma")} if valid else None
-        row = {"date": day.get("date"), "status": ssvi.get("status"), "usable_expiries": ssvi.get("usable_expiries"),
-               "rmse_iv_pp": ssvi.get("rmse_iv_pp"),
-               "calendar_monotone_grid": ssvi.get("calendar_monotone_grid"),
-               "ssvi_butterfly_sufficient_conditions_grid": ssvi.get("ssvi_butterfly_sufficient_conditions_grid"),
-               "rho": None, "eta": None, "gamma": None,
-               "delta_rho": None, "delta_eta": None, "delta_gamma": None}
+        current = None
+        if ssvi.get("status") == "FIT_OK":
+            try:
+                candidate = {key: float(ssvi[key]) for key in ("rho", "eta", "gamma")}
+                if all(math.isfinite(value) for value in candidate.values()):
+                    current = candidate
+            except (KeyError, TypeError, ValueError):
+                current = None
+
+        date_value = day.get("date")
+        gap = None
+        if previous and date_value and previous["date"]:
+            try:
+                gap = (date.fromisoformat(str(date_value)) - date.fromisoformat(str(previous["date"]))).days
+            except ValueError:
+                gap = None
+
+        row = {
+            "date": date_value,
+            "status": ssvi.get("status"),
+            "usable_expiries": ssvi.get("usable_expiries"),
+            "rmse_iv_pp": ssvi.get("rmse_iv_pp"),
+            "calendar_monotone_grid": ssvi.get("calendar_monotone_grid"),
+            "ssvi_butterfly_sufficient_conditions_grid": ssvi.get("ssvi_butterfly_sufficient_conditions_grid"),
+            "rho": None, "eta": None, "gamma": None,
+            "delta_rho": None, "delta_eta": None, "delta_gamma": None,
+            "previous_valid_date": previous["date"] if previous else None,
+            "days_since_previous_valid": gap,
+        }
         if current:
             row.update(current)
             if previous:
                 for key in current:
-                    row["delta_" + key] = current[key] - previous[key]
-            previous = current
+                    row["delta_" + key] = current[key] - previous["params"][key]
+            previous = {"date": date_value, "params": current}
         rows.append(row)
     return rows
 
 
 def walk_forward_one_step(days: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Score each snapshot with only the preceding snapshot's SSVI model."""
     rows = []
-    ordered = sorted(days, key=lambda d: d.get("date", ""))
+    ordered = sorted(days, key=lambda item: item.get("date", ""))
     for previous, target in zip(ordered[:-1], ordered[1:]):
         model = previous.get("ssvi") or {}
-        if model.get("status") != "FIT_OK" or not all(model.get(k) is not None for k in ("rho", "eta", "gamma")):
+        if model.get("status") != "FIT_OK":
             continue
-        diagnostics = model.get("expiry_diagnostics") or []
-        ts = np.asarray([float(x["T"]) for x in diagnostics if x.get("T") and x.get("theta") and x["theta"] > 0], dtype=float)
-        theta = np.asarray([float(x["theta"]) for x in diagnostics if x.get("T") and x.get("theta") and x["theta"] > 0], dtype=float)
-        if len(ts) < 2:
+        try:
+            rho, eta, gamma = (float(model[key]) for key in ("rho", "eta", "gamma"))
+        except (KeyError, TypeError, ValueError):
             continue
-        order = np.argsort(ts)
-        ts, theta = ts[order], theta[order]
-        rho, eta, gamma = (float(model[k]) for k in ("rho", "eta", "gamma"))
-        errors = []
-        n = 0
+        if not all(math.isfinite(value) for value in (rho, eta, gamma)):
+            continue
+
+        # Average duplicate maturity knots rather than feeding duplicate x-values
+        # to interpolation. Invalid/nonpositive theta knots are ignored.
+        knots: dict[float, list[float]] = {}
+        for item in model.get("expiry_diagnostics") or []:
+            try:
+                maturity, theta_value = float(item["T"]), float(item["theta"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if math.isfinite(maturity) and math.isfinite(theta_value) and maturity > 0 and theta_value > 0:
+                knots.setdefault(maturity, []).append(theta_value)
+        if len(knots) < 2:
+            continue
+        ts = np.asarray(sorted(knots), dtype=float)
+        theta = np.asarray([float(np.median(knots[maturity])) for maturity in ts], dtype=float)
+
+        error_chunks = []
+        n_observations = 0
+        scored_expiries = 0
+        extrapolated_expiries = 0
         for expiry in target.get("expirations", []):
             fit = expiry.get("svi") or {}
             obs = fit.get("observations") or {}
-            kvals = np.asarray(obs.get("k", []), dtype=float)
-            ivvals = np.asarray(obs.get("iv_pct", []), dtype=float)
-            T = float(expiry.get("dte", 0)) / 365.0
+            try:
+                kvals = np.asarray(obs.get("k", []), dtype=float)
+                ivvals = np.asarray(obs.get("iv_pct", []), dtype=float)
+            except (TypeError, ValueError):
+                continue
+            if kvals.ndim != 1 or ivvals.ndim != 1 or kvals.size != ivvals.size:
+                continue
+            try:
+                maturity = float(expiry.get("dte", 0)) / 365.0
+            except (TypeError, ValueError):
+                continue
             mask = np.isfinite(kvals) & np.isfinite(ivvals) & (ivvals > 0)
             kvals, ivvals = kvals[mask], ivvals[mask]
-            if T <= 0 or len(kvals) == 0:
+            if not math.isfinite(maturity) or maturity <= 0 or not len(kvals):
                 continue
-            theta_t = float(np.interp(T, ts, theta))
+
+            theta_extrapolated = bool(maturity < ts[0] or maturity > ts[-1])
+            extrapolated_expiries += int(theta_extrapolated)
+            scored_expiries += 1
+            theta_t = float(np.interp(maturity, ts, theta))
             pred_w = ssvi_total_variance(kvals, theta_t, rho, eta, gamma)
-            pred_iv = np.sqrt(np.maximum(pred_w, 1e-12) / T) * 100.0
-            errors.extend((pred_iv - ivvals).tolist())
-            n += len(kvals)
-        if errors:
-            arr = np.asarray(errors, dtype=float)
+            pred_iv = np.sqrt(np.maximum(pred_w, 1e-12) / maturity) * 100.0
+            error_chunks.append(pred_iv - ivvals)
+            n_observations += int(len(ivvals))
+
+        if error_chunks:
+            errors = np.concatenate(error_chunks)
+            abs_errors = np.abs(errors)
             rows.append({
-                "train_date": previous.get("date"), "test_date": target.get("date"),
-                "test_expiry_observations": n, "rmse_iv_pp": float(np.sqrt(np.mean(arr ** 2))),
-                "mae_iv_pp": float(np.mean(np.abs(arr))),
-                "median_abs_error_iv_pp": float(np.median(np.abs(arr))),
-                "theta_extrapolation_possible": bool(any(float(e.get("dte", 0))/365.0 < ts.min() or float(e.get("dte", 0))/365.0 > ts.max() for e in target.get("expirations", []))),
+                "train_date": previous.get("date"),
+                "test_date": target.get("date"),
+                "test_expiry_observations": n_observations,
+                "scored_expiry_count": scored_expiries,
+                "theta_extrapolated_expiry_count": extrapolated_expiries,
+                "rmse_iv_pp": float(np.sqrt(np.mean(errors ** 2))),
+                "mae_iv_pp": float(np.mean(abs_errors)),
+                "median_abs_error_iv_pp": float(np.median(abs_errors)),
+                "theta_extrapolation_possible": bool(extrapolated_expiries),
                 "model_source": "previous_snapshot_ssvi_parameters_and_theta_term_structure",
                 "note": "One-step-ahead carry-forward benchmark; target-day observations are used only for scoring, never fitting.",
             })
     summary = {
         "evaluated_transitions": len(rows),
-        "total_scored_observations": int(sum(r["test_expiry_observations"] for r in rows)),
-        "median_rmse_iv_pp": float(np.median([r["rmse_iv_pp"] for r in rows])) if rows else None,
-        "median_mae_iv_pp": float(np.median([r["mae_iv_pp"] for r in rows])) if rows else None,
+        "total_scored_observations": int(sum(row["test_expiry_observations"] for row in rows)),
+        "median_rmse_iv_pp": float(np.median([row["rmse_iv_pp"] for row in rows])) if rows else None,
+        "median_mae_iv_pp": float(np.median([row["mae_iv_pp"] for row in rows])) if rows else None,
+        "transitions_with_theta_extrapolation": sum(bool(row["theta_extrapolation_possible"]) for row in rows),
+        "scored_expiries_with_theta_extrapolation": int(sum(row["theta_extrapolated_expiry_count"] for row in rows)),
+        "scored_expiries_total": int(sum(row["scored_expiry_count"] for row in rows)),
         "design": "Chronological next-snapshot evaluation. Each test surface uses only the immediately preceding snapshot's fitted SSVI parameters and theta term structure.",
         "limitations": "This is a simple persistence benchmark on a single 2011 historical sample, not a validated trading strategy or evidence of durable forecasting skill.",
     }
     return rows, summary
-
 
 def expanded_arbitrage_grid(days: list[dict[str, Any]]) -> list[dict[str, Any]]:
     rows = []
@@ -268,13 +347,12 @@ def expanded_arbitrage_grid(days: list[dict[str, Any]]) -> list[dict[str, Any]]:
             if not len(kvals):
                 continue
             a, b, rho, m, sigma = (float(params[k]) for k in ("a", "b", "rho", "m", "sigma"))
+            if not all(math.isfinite(value) for value in (a, b, rho, m, sigma)) or sigma <= 0 or b < 0:
+                continue
             lo, hi = min(-1.5, float(kvals.min()) - .25), max(1.5, float(kvals.max()) + .25)
             for n_grid in (501, 1001, 2001):
                 grid = np.linspace(lo, hi, n_grid)
-                w = svi_total_variance(grid, a, b, rho, m, sigma)
-                h = 1e-4
-                wp = (svi_total_variance(grid+h, a,b,rho,m,sigma)-svi_total_variance(grid-h,a,b,rho,m,sigma))/(2*h)
-                wpp = (svi_total_variance(grid+h,a,b,rho,m,sigma)-2*w+svi_total_variance(grid-h,a,b,rho,m,sigma))/(h*h)
+                w, wp, wpp = svi_total_variance_with_derivatives(grid, a, b, rho, m, sigma)
                 g = svi_butterfly_g(grid, w, wp, wpp)
                 rows.append({
                     "date": day.get("date"), "expiration": expiry.get("expiration"),
