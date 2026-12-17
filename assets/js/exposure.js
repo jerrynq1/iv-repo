@@ -26,7 +26,7 @@
     const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=url;a.download=`qqq-module4-${name}-${$('snapshot-date').value}.csv`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
   }
-  function emptyPlot(target,message){$(target).innerHTML=`<div class="empty-state">${esc(message)}</div>`}
+  function emptyPlot(target,message){const el=$(target);if(window.Plotly&&el.data)Plotly.purge(el);el.innerHTML=`<div class="empty-state">${esc(message)}</div>`}
   function plotBars(target,rows,fields,key,yTitle,compact=false){
     const data=rows.filter(x=>x[key]!=null && fields.some(f=>x[f]!=null && Number.isFinite(Number(x[f])))).slice().sort((a,b)=>Number(a[key])-Number(b[key]));
     if(!data.length){emptyPlot(target,'No eligible observations for this selection.');return}
@@ -49,7 +49,9 @@
     exportRows.heatmap=strikes.flatMap((strike,i)=>expiries.map((exp,j)=>({strike,expiration:exp,metric,value:z[i][j],missing:z[i][j]==null})));
     const trace={type:'heatmap',x:expiries,y:strikes,z,customdata:custom,colorscale:[[0,'#9b4d55'],[.5,'#172538'],[1,'#238b78']],zmid:0, zmin:metric.includes('gex')?-max:0,zmax:max,connectgaps:false,colorbar:{title:{text:metric.replaceAll('_',' '),font:{color:COLORS.muted}},tickfont:{color:COLORS.muted}},
       hovertemplate:'Strike %{y}<br>Expiration %{x}<br>Value %{z:,.6g}<br>Contracts %{customdata[0]}<br>Total OI %{customdata[1]}<br>Total Volume %{customdata[2]}<br>Call GEX %{customdata[3]:,.5g}<br>Put GEX %{customdata[4]:,.5g}<extra></extra>'};
-    const layout={...plotLayout('', 'Strike'),height:Math.max(390,Math.min(760,strikes.length*17+130)),margin:{l:78,r:105,t:20,b:100},xaxis:{...plotLayout().xaxis,title:{text:'Expiration'},tickangle:-45},yaxis:{...plotLayout().yaxis,title:{text:'Strike'},type:'linear'},hovermode:'closest',uirevision:`heat-${$('snapshot-date').value}-${metric}-${side}-${$('expiry-filter').value}`};
+    const heatHeight=Math.max(390,Math.min(760,strikes.length*17+130));
+    $('heatmap').style.height=`${heatHeight}px`;
+    const layout={...plotLayout('', 'Strike'),height:heatHeight,margin:{l:78,r:105,t:20,b:100},xaxis:{...plotLayout().xaxis,title:{text:'Expiration'},tickangle:-45},yaxis:{...plotLayout().yaxis,title:{text:'Strike'},type:'linear'},hovermode:'closest',uirevision:`heat-${$('snapshot-date').value}-${metric}-${side}-${$('expiry-filter').value}`};
     Plotly.react($('heatmap'),[trace],layout,plotConfig);
   }
   function render(){
