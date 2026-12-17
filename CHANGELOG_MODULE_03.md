@@ -25,3 +25,16 @@
 - Kept all positive finite market IV observations visible, separating calibration-screen points from review/out-of-screen points.
 - Clarified Term Structure ATM proxy labels and hover counts.
 - Added RR25/BF25 availability reasons and expiry-level calibration report with CSV export.
+
+
+## v1.1.0 — P2 Research Validation
+
+- Added deterministic multi-start Raw SVI fitting with optimizer diagnostics and explicit insufficient-data reasons.
+- Added multi-start metadata to the Raw SVI and constrained SSVI calibration scripts.
+- Added per-expiry `FIT_FAILED` / `INSUFFICIENT_POINTS` diagnostics.
+- Added spread / IV-bound / minimum-DTE sensitivity experiments with a deterministic 10-snapshot sample.
+- Added one-snapshot-ahead chronological SSVI carry-forward evaluation, scored on next-snapshot observations only.
+- Added daily SSVI parameter stability and multi-resolution Raw SVI butterfly diagnostics.
+- Added a canonical Module 3 pipeline runner with safe report-only default and explicit recalibration mode.
+- Added a dedicated P2 notebook, pinned P2 dependencies, tests, methodology, and release notes.
+- Preserved all existing daily market observations and did not modify the raw Parquet source.

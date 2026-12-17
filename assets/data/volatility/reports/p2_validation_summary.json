@@ -1,0 +1,189 @@
+{
+  "schema_version": "1.0",
+  "source": "existing Module 3 daily JSON shards",
+  "snapshot_count": 197,
+  "calibration_failure_diagnostics": {
+    "expiry_slices": 2698,
+    "status_counts": {
+      "INSUFFICIENT_POINTS": 180,
+      "FIT_OK": 2479,
+      "FIT_FAILED": 39
+    },
+    "reason_counts": {
+      "fewer_than_7_quality_screened_strikes": 180,
+      "not_reported": 2479,
+      "optimizer_max_function_evaluations": 39
+    },
+    "fit_failed": 39,
+    "insufficient_points": 180,
+    "missing_status": 0,
+    "interpretation": "Counts describe the supplied daily JSON shards; insufficient data is not treated as an optimizer failure."
+  },
+  "sensitivity": {
+    "configurations": [
+      {
+        "config": "baseline",
+        "sampled_snapshots": 10,
+        "snapshot_stride": 20,
+        "expiry_slices": 136,
+        "fit_ok": 124,
+        "fit_failed": 2,
+        "insufficient_points": 10,
+        "median_rmse_iv_pp": 1.1879039641973077,
+        "p90_rmse_iv_pp": 3.1048674809206593,
+        "median_eligible_strikes": 32.0,
+        "arbitrage_grid_pass": 31,
+        "arbitrage_grid_review": 93,
+        "min_dte": 7,
+        "iv_min": 0.03,
+        "iv_max": 2.0,
+        "max_spread_pct_mid": 0.25
+      },
+      {
+        "config": "spread_tight_15pct",
+        "sampled_snapshots": 10,
+        "snapshot_stride": 20,
+        "expiry_slices": 136,
+        "fit_ok": 122,
+        "fit_failed": 3,
+        "insufficient_points": 11,
+        "median_rmse_iv_pp": 1.162574716816231,
+        "p90_rmse_iv_pp": 3.0733547267077146,
+        "median_eligible_strikes": 30.0,
+        "arbitrage_grid_pass": 57,
+        "arbitrage_grid_review": 65,
+        "min_dte": 7,
+        "iv_min": 0.03,
+        "iv_max": 2.0,
+        "max_spread_pct_mid": 0.15
+      },
+      {
+        "config": "spread_loose_50pct",
+        "sampled_snapshots": 10,
+        "snapshot_stride": 20,
+        "expiry_slices": 136,
+        "fit_ok": 125,
+        "fit_failed": 1,
+        "insufficient_points": 10,
+        "median_rmse_iv_pp": 1.0445101702016772,
+        "p90_rmse_iv_pp": 2.8695663531804265,
+        "median_eligible_strikes": 32.5,
+        "arbitrage_grid_pass": 31,
+        "arbitrage_grid_review": 94,
+        "min_dte": 7,
+        "iv_min": 0.03,
+        "iv_max": 2.0,
+        "max_spread_pct_mid": 0.5
+      },
+      {
+        "config": "iv_cap_150pct",
+        "sampled_snapshots": 10,
+        "snapshot_stride": 20,
+        "expiry_slices": 136,
+        "fit_ok": 125,
+        "fit_failed": 1,
+        "insufficient_points": 10,
+        "median_rmse_iv_pp": 1.18317671514266,
+        "p90_rmse_iv_pp": 3.0826666924706374,
+        "median_eligible_strikes": 32.0,
+        "arbitrage_grid_pass": 33,
+        "arbitrage_grid_review": 92,
+        "min_dte": 7,
+        "iv_min": 0.03,
+        "iv_max": 1.5,
+        "max_spread_pct_mid": 0.25
+      },
+      {
+        "config": "min_dte_14",
+        "sampled_snapshots": 10,
+        "snapshot_stride": 20,
+        "expiry_slices": 136,
+        "fit_ok": 118,
+        "fit_failed": 1,
+        "insufficient_points": 17,
+        "median_rmse_iv_pp": 1.1552859669922158,
+        "p90_rmse_iv_pp": 2.818169356827749,
+        "median_eligible_strikes": 32.0,
+        "arbitrage_grid_pass": 32,
+        "arbitrage_grid_review": 86,
+        "min_dte": 14,
+        "iv_min": 0.03,
+        "iv_max": 2.0,
+        "max_spread_pct_mid": 0.25
+      },
+      {
+        "config": "iv_floor_5pct",
+        "sampled_snapshots": 10,
+        "snapshot_stride": 20,
+        "expiry_slices": 136,
+        "fit_ok": 125,
+        "fit_failed": 1,
+        "insufficient_points": 10,
+        "median_rmse_iv_pp": 1.18317671514266,
+        "p90_rmse_iv_pp": 3.0826666924706374,
+        "median_eligible_strikes": 32.0,
+        "arbitrage_grid_pass": 33,
+        "arbitrage_grid_review": 92,
+        "min_dte": 7,
+        "iv_min": 0.05,
+        "iv_max": 2.0,
+        "max_spread_pct_mid": 0.25
+      }
+    ],
+    "detail_rows": 816,
+    "important_scope_note": "Deterministic sensitivity sample: every twentieth chronological snapshot (stride=20), not a full-sample recalibration. Sensitivity reuses stored smile observations and applies explicit IV, spread and DTE thresholds. Points already marked review_flag are conservatively excluded in every configuration because the archive does not retain enough reason codes to safely unflag them."
+  },
+  "ssvi_parameter_stability": {
+    "snapshots": 197,
+    "fit_ok": 197,
+    "calendar_grid_pass": 197,
+    "calendar_grid_review": 0,
+    "butterfly_sufficient_condition_pass": 197,
+    "butterfly_sufficient_condition_review": 0,
+    "parameter_statistics": {
+      "rho": {
+        "min": -0.5738145901477958,
+        "max": 6.946081699807237e-12,
+        "median_abs_daily_change": 0.06636151558206096,
+        "max_abs_daily_change": 0.38636108157642157
+      },
+      "eta": {
+        "min": 0.31716149340781924,
+        "max": 1.9968677742544123,
+        "median_abs_daily_change": 0.14190734596456445,
+        "max_abs_daily_change": 0.9310936618757977
+      },
+      "gamma": {
+        "min": 0.24963529135476742,
+        "max": 0.8096095603461471,
+        "median_abs_daily_change": 0.04635697763301222,
+        "max_abs_daily_change": 0.26710074446820264
+      }
+    },
+    "note": "Daily parameter movement is descriptive; abrupt changes can reflect data composition as well as model instability."
+  },
+  "walk_forward": {
+    "evaluated_transitions": 196,
+    "total_scored_observations": 84706,
+    "median_rmse_iv_pp": 5.063735398235963,
+    "median_mae_iv_pp": 2.900728567882421,
+    "design": "Chronological next-snapshot evaluation. Each test surface uses only the immediately preceding snapshot's fitted SSVI parameters and theta term structure.",
+    "limitations": "This is a simple persistence benchmark on a single 2011 historical sample, not a validated trading strategy or evidence of durable forecasting skill."
+  },
+  "expanded_arbitrage_grid": {
+    "diagnostic_rows": 7437,
+    "grid_resolutions": [
+      501,
+      1001,
+      2001
+    ],
+    "pass_rows": 2975,
+    "review_rows": 4462,
+    "note": "Finite-grid checks do not prove global arbitrage freedom."
+  },
+  "limitations": [
+    "The raw Parquet source is not included in this repository ZIP; the P2 report pipeline operates on the versioned daily JSON outputs.",
+    "The walk-forward benchmark is one-step carry-forward, not a trading strategy.",
+    "The dataset covers one historical year (2011); results should not be generalized to current markets."
+  ]
+}

@@ -35,14 +35,14 @@ def fit(slices):
    # Robustify observations explicitly while keeping the arbitrage parameterization hard-constrained.
    f=.75; out.extend((np.sign(r)*np.sqrt(2*f*f*(np.sqrt(1+(r/f)**2)-1))).tolist())
   return np.asarray(out)
- best=None
- for x0 in [[-.3,.5,-1.5],[0,.5,-1.5],[.3,.7,-2.5]]:
+ best=None; successful=[]; starts=[[-.3,.5,-1.5],[0,.5,-1.5],[.3,.7,-2.5]]
+ for start_index,x0 in enumerate(starts):
   try:r=least_squares(resid,x0,bounds=([-.95,.01,-12],[.95,.99,12]),max_nfev=4000,ftol=1e-11,xtol=1e-11,gtol=1e-11)
   except Exception:continue
-  sc=float(np.mean(resid(r.x)**2))
-  if best is None or sc<best[0]:best=(sc,r)
- if best is None:return {'status':'FIT_FAILED','usable_expiries':len(slices)}
- _,r=best; rho,eta,gamma=unpack(r.x); diags=[]; grid=np.linspace(-1,1,301); prev=None; cal=True
+  sc=float(np.mean(resid(r.x)**2)); successful.append((sc,start_index,r))
+  if best is None or sc<best[0]:best=(sc,start_index,r)
+ if best is None:return {'status':'FIT_FAILED','usable_expiries':len(slices),'optimizer_attempts':len(starts),'optimizer_successful_starts':0}
+ _,best_start,r=best; rho,eta,gamma=unpack(r.x); diags=[]; grid=np.linspace(-1,1,301); prev=None; cal=True
  for x in slices:
   th=x['theta_adj']; T=x['T']; phi=eta/(th**gamma*(1+th)**(1-gamma)); c1=th*phi*(1+abs(rho)); c2=th*phi**2*(1+abs(rho)); z=ssvi(grid,th,rho,eta,gamma)
   if prev is not None and np.any(z<prev-1e-8):cal=False
@@ -52,7 +52,7 @@ def fit(slices):
  for x in slices:zgrid.append((np.sqrt(np.maximum(ssvi(kg,x['theta_adj'],rho,eta,gamma),0)/x['T'])*100).tolist())
  raw_res=[]
  for x in slices:raw_res.extend(((np.sqrt(np.maximum(ssvi(x['k'],x['theta_adj'],rho,eta,gamma),1e-12)/x['T'])*100-x['iv']*100).tolist()))
- return {'status':'FIT_OK' if r.success else 'FIT_FAILED','rho':rho,'eta':eta,'gamma':gamma,'usable_expiries':len(slices),'rmse_iv_pp':float(np.sqrt(np.mean(np.square(raw_res)))),'ssvi_butterfly_sufficient_conditions_grid':bool(all(d['ssvi_cond_theta_phi'] and d['ssvi_cond_theta_phi2'] for d in diags)),'calendar_monotone_grid':bool(cal),'expiry_diagnostics':diags,'surface':{'k':kg.tolist(),'T':ts,'dte':[x*365 for x in ts],'iv_pct_by_T':zgrid},'theta_term_structure_method':'Equal-weight isotonic regression on observed ATM total variance to enforce non-decreasing theta(T).','note':'Eta is parameterized below the SSVI sufficient-condition upper bound for every fitted expiry. Calendar monotonicity is checked on a numerical k-grid; not a formal global proof.'}
+ return {'status':'FIT_OK' if r.success else 'FIT_FAILED','rho':rho,'eta':eta,'gamma':gamma,'usable_expiries':len(slices),'optimizer_success':bool(r.success),'optimizer_message':str(r.message),'optimizer_nfev':int(r.nfev),'optimizer_optimality':float(r.optimality),'optimizer_attempts':len(starts),'optimizer_successful_starts':len(successful),'optimizer_best_start':int(best_start),'rmse_iv_pp':float(np.sqrt(np.mean(np.square(raw_res)))),'ssvi_butterfly_sufficient_conditions_grid':bool(all(d['ssvi_cond_theta_phi'] and d['ssvi_cond_theta_phi2'] for d in diags)),'calendar_monotone_grid':bool(cal),'expiry_diagnostics':diags,'surface':{'k':kg.tolist(),'T':ts,'dte':[x*365 for x in ts],'iv_pct_by_T':zgrid},'theta_term_structure_method':'Equal-weight isotonic regression on observed ATM total variance to enforce non-decreasing theta(T).','note':'Eta is parameterized below the SSVI sufficient-condition upper bound for every fitted expiry. Calendar monotonicity is checked on a numerical k-grid; not a formal global proof.'}
 rows=[]
 for p in sorted(DAYS.glob('*.json')):
  d=json.loads(p.read_text()); slices=[]

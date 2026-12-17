@@ -2,13 +2,14 @@
 Original market observations are preserved; only calibration subsets are screened.
 """
 from pathlib import Path
-import json, math, hashlib, sys
+import json, math, hashlib, sys, os
 import numpy as np, pandas as pd
 from scipy.optimize import least_squares
 ROOT=Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT/'src'))
 from qqq_lab.volatility import svi_total_variance, ssvi_total_variance, svi_butterfly_g
 DATA=ROOT/'assets/data/volatility'; DAYS=DATA/'days'; CSV=ROOT/'inputs/QQQ_underlying_daily.csv'
 RATE=.0005; DIV=.0094; YEAR=365.; MIN_DTE=7; IV_MIN=.03; IV_MAX=2.0; MAX_SPREAD=.25
+FORCE_RECALIBRATE = os.environ.get('QQQ_FORCE_RECALIBRATE', '0') == '1'
 
 def _g(k,p):
  a,b,rho,m,sigma=p; x=k-m; R=np.sqrt(x*x+sigma*sigma); w=svi_total_variance(k,*p)
@@ -21,29 +22,31 @@ def fit_svi(k,iv,T):
  wobs=iv*iv*T; grid=np.linspace(min(-1.5,k.min()-.25),max(1.5,k.max()+.25),81)
  lo=np.array([1e-8,1e-6,-.999,-2.,1e-4]); hi=np.array([max(10.,float(wobs.max()*10)),10.,.999,2.,3.])
  starts=[]
- for rho0 in [-.25]:
-  for sig0 in [.2]:
-   starts.append(np.array([max(float(np.quantile(wobs,.1))*.5,1e-5),.12,rho0,0.,sig0]))
- best=None
- for x0 in starts:
-  def fun(p):
-   model=svi_total_variance(k,*p); ivfit=np.sqrt(np.maximum(model,1e-12)/T)
-   g,wg=_g(grid,p); neg=np.minimum(g,0)
-   # Fit in IV percentage points; penalize negative variance and butterfly violations.
-   wing=p[1]*(1+abs(p[2])); minvar=p[0]+p[1]*p[4]*math.sqrt(max(1-p[2]**2,0))
-   return np.r_[(ivfit-iv)*100, neg*8, np.minimum(wg,0)*100, max(wing-1.999,0)*20, max(-minvar,0)*100]
+ base_a=max(float(np.quantile(wobs,.1))*.5,1e-5)
+ # Deterministic multi-starts span plausible skew directions and smile widths.
+ for rho0,sig0 in [(-.45,.15),(-.25,.25),(0.0,.35),(.25,.25)]:
+  starts.append(np.array([base_a,.12,rho0,0.,sig0]))
+ best=None; successful=[]
+ def fun(p):
+  model=svi_total_variance(k,*p); ivfit=np.sqrt(np.maximum(model,1e-12)/T)
+  g,wg=_g(grid,p); neg=np.minimum(g,0)
+  # Fit in IV percentage points; penalize negative variance and butterfly violations.
+  wing=p[1]*(1+abs(p[2])); minvar=p[0]+p[1]*p[4]*math.sqrt(max(1-p[2]**2,0))
+  return np.r_[(ivfit-iv)*100, neg*8, np.minimum(wg,0)*100, max(wing-1.999,0)*20, max(-minvar,0)*100]
+ for start_index,x0 in enumerate(starts):
   try:
-   res=least_squares(fun,np.clip(x0,lo+1e-8,hi-1e-8),bounds=(lo,hi),loss='soft_l1',f_scale=.5,max_nfev=120,ftol=1e-10,xtol=1e-10,gtol=1e-10)
+   res=least_squares(fun,np.clip(x0,lo+1e-8,hi-1e-8),bounds=(lo,hi),loss='soft_l1',f_scale=.5,max_nfev=300,ftol=1e-10,xtol=1e-10,gtol=1e-10)
   except Exception: continue
   score=float(np.mean(fun(res.x)**2))
-  if best is None or score<best[0]:best=(score,res)
- if best is None:return {'status':'FIT_FAILED','n_points':len(k),'failure_reason':'all_optimizer_starts_raised'}
- _,res=best; p=res.x; g,wg=_g(grid,p); model=svi_total_variance(k,*p); fitiv=np.sqrt(np.maximum(model,1e-12)/T); resid=(fitiv-iv)*100
+  successful.append((score,start_index,res))
+  if best is None or score<best[0]:best=(score,start_index,res)
+ if best is None:return {'status':'FIT_FAILED','n_points':len(k),'failure_reason':'all_optimizer_starts_raised','optimizer_attempts':len(starts),'optimizer_successful_starts':0}
+ _,best_start,res=best; p=res.x; g,wg=_g(grid,p); model=svi_total_variance(k,*p); fitiv=np.sqrt(np.maximum(model,1e-12)/T); resid=(fitiv-iv)*100
  wing=p[1]*(1+abs(p[2])); minvar=p[0]+p[1]*p[4]*math.sqrt(max(1-p[2]**2,0))
  success=bool(res.success and np.all(np.isfinite(p)))
  gpass=bool(np.min(g)>=-1e-5 and wing<2 and minvar>=-1e-8 and np.all(wg>0))
  # Distinguish numerical convergence from a fit usable for a no-arbitrage surface.
- out={'status':'FIT_OK' if success else 'FIT_FAILED','n_points':len(k),'a':float(p[0]),'b':float(p[1]),'rho':float(p[2]),'m':float(p[3]),'sigma':float(p[4]),'rmse_iv_pp':float(np.sqrt(np.mean(resid**2))),'mae_iv_pp':float(np.mean(abs(resid))),'rmse_total_variance':float(np.sqrt(np.mean((model-wobs)**2))),'min_butterfly_g_grid':float(np.min(g)),'wing_slope':float(wing),'minimum_total_variance_analytic':float(minvar),'butterfly_grid_nonnegative':bool(np.min(g)>=-1e-5),'positive_total_variance_grid':bool(np.all(wg>0)),'wing_slope_below_2':bool(wing<2),'arbitrage_grid_status':'PASS_GRID_DIAGNOSTIC' if gpass else 'REVIEW_GRID_DIAGNOSTIC','optimizer_success':success,'optimizer_message':str(res.message),'optimizer_nfev':int(res.nfev)}
+ out={'status':'FIT_OK' if success else 'FIT_FAILED','n_points':len(k),'a':float(p[0]),'b':float(p[1]),'rho':float(p[2]),'m':float(p[3]),'sigma':float(p[4]),'rmse_iv_pp':float(np.sqrt(np.mean(resid**2))),'mae_iv_pp':float(np.mean(abs(resid))),'rmse_total_variance':float(np.sqrt(np.mean((model-wobs)**2))),'min_butterfly_g_grid':float(np.min(g)),'wing_slope':float(wing),'minimum_total_variance_analytic':float(minvar),'butterfly_grid_nonnegative':bool(np.min(g)>=-1e-5),'positive_total_variance_grid':bool(np.all(wg>0)),'wing_slope_below_2':bool(wing<2),'arbitrage_grid_status':'PASS_GRID_DIAGNOSTIC' if gpass else 'REVIEW_GRID_DIAGNOSTIC','optimizer_success':success,'optimizer_message':str(res.message),'optimizer_nfev':int(res.nfev),'optimizer_optimality':float(res.optimality),'optimizer_attempts':len(starts),'optimizer_successful_starts':len(successful),'optimizer_best_start':int(best_start)}
  lo_curve=min(-.8,float(k.min())-.12); hi_curve=max(.8,float(k.max())+.12); kg=np.linspace(lo_curve,hi_curve,121); wg=svi_total_variance(kg,*p)
  out['curve']={'k':kg.tolist(),'iv_pct':(np.sqrt(np.maximum(wg,0)/T)*100).tolist()}
  out['observations']={'k':k.tolist(),'iv_pct':(iv*100).tolist(),'fitted_iv_pct':(fitiv*100).tolist(),'residual_pp':resid.tolist()}
@@ -94,7 +97,7 @@ for path in sorted(DAYS.glob('*.json')):
  # Resume-safe: retain snapshots already rebuilt by this exact v0.7.1 screen.
  # Recount raw/exclusion totals from preserved market observations, then reuse their fits.
  already_screened = day.get('calibration', {}).get('calibration_screen') == {'min_dte': MIN_DTE, 'iv_decimal_min': IV_MIN, 'iv_decimal_max': IV_MAX, 'max_spread_pct_mid': MAX_SPREAD, 'exclude_review_flag': True}
- if already_screened:
+ if already_screened and not FORCE_RECALIBRATE:
   for exp in day.get('expirations', []):
    eligible_by_strike = set()
    for side in ['C', 'P']:

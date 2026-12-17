@@ -30,3 +30,16 @@ The exported JSON contains a selected representation of the market data. Before 
 ### Module 3 v1.0.2
 
 See `MODULE_03_V1.0.2_RELEASE_NOTES.md` for the full SSVI surface coverage policy, Term Structure definitions, 25D availability notes, and expiry-level calibration report.
+
+
+### Module 3 v1.1.0 — P2 Research Validation
+
+The P2 research-validation layer adds calibration failure diagnostics, bounded sensitivity analysis, chronological one-step walk-forward scoring, SSVI parameter stability, and expanded Raw SVI butterfly grid checks.
+
+- Methodology: `MODULE_03_P2_RESEARCH_VALIDATION.md`
+- Release notes: `MODULE_03_V1.1.0_P2_RELEASE_NOTES.md`
+- P2 notebook: `notebooks/03_module3_p2_validation.ipynb`
+- Canonical report/rebuild runner: `scripts/run_module3_pipeline.py`
+- Machine-readable results: `assets/data/volatility/reports/p2_validation_summary.json`
+
+The default pipeline mode rebuilds reports from the existing daily JSON. Add `--recalibrate` only after backing up the daily JSON directory; that mode reruns Raw SVI/SSVI and rewrites daily shards. The P2 walk-forward output is a research benchmark, not a trading strategy or a claim of predictive skill.

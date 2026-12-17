@@ -6,8 +6,8 @@
   "candidate_rows_sum_shards": 177065,
   "expiration_records": 2698,
   "raw_svi_status_counts": {
-    "FIT_OK": 2382,
-    "FIT_FAILED": 136,
+    "FIT_OK": 2479,
+    "FIT_FAILED": 39,
     "INSUFFICIENT_POINTS": 180
   },
   "ssvi_status_counts": {

@@ -132,27 +132,101 @@ def svi_butterfly_g(k: np.ndarray, w: np.ndarray, wp: np.ndarray, wpp: np.ndarra
     return (1.0 - k * wp / (2.0 * safe_w)) ** 2 - (wp ** 2 / 4.0) * (1.0 / safe_w + 0.25) + 0.5 * wpp
 
 
-def fit_raw_svi(k: np.ndarray, iv_decimal: np.ndarray, T: float) -> dict[str, Any]:
-    """Robust raw-SVI fit to vendor IV total variance; grid checks are diagnostics, not proof."""
+def fit_raw_svi(
+    k: np.ndarray,
+    iv_decimal: np.ndarray,
+    T: float,
+    *,
+    max_nfev: int = 10000,
+    multi_start: bool = True,
+) -> dict[str, Any]:
+    """Robust raw-SVI fit with deterministic starts and explicit convergence diagnostics.
+
+    Returns INSUFFICIENT_POINTS for sparse slices and never converts missing IV to zero.
+    Butterfly checks are finite-grid diagnostics, not a global proof.
+    """
     from scipy.optimize import least_squares
 
     k = np.asarray(k, dtype=float)
     iv = np.asarray(iv_decimal, dtype=float)
     mask = np.isfinite(k) & np.isfinite(iv) & (iv > 0)
     k, iv = k[mask], iv[mask]
-    if T <= 0 or len(np.unique(k)) < 7:
-        return {"status": "INSUFFICIENT_POINTS", "n_points": int(len(k))}
+    unique = np.unique(k)
+    if not np.isfinite(T) or T <= 0 or len(unique) < 7:
+        return {
+            "status": "INSUFFICIENT_POINTS",
+            "n_points": int(len(k)),
+            "n_unique_k": int(len(unique)),
+            "reason": "nonpositive_or_invalid_maturity" if not np.isfinite(T) or T <= 0 else "fewer_than_7_unique_moneyness_points",
+        }
+
     w_obs = (iv ** 2) * float(T)
-    lower = [1e-8, 1e-6, -0.999, -2.0, 1e-4]
-    upper = [max(10.0, float(np.nanmax(w_obs) * 10)), 10.0, 0.999, 2.0, 3.0]
-    x0 = [max(float(np.nanmin(w_obs)) * 0.5, 1e-5), 0.15, -0.25, 0.0, 0.20]
-    result = least_squares(
-        lambda p: svi_total_variance(k, *p) - w_obs,
-        x0=np.clip(x0, np.array(lower) + 1e-8, np.array(upper) - 1e-8),
-        bounds=(lower, upper), loss="soft_l1", f_scale=0.01, max_nfev=10000,
-    )
+    w_min = max(float(np.nanmin(w_obs)), 1e-8)
+    w_max = max(float(np.nanmax(w_obs)), w_min * 1.01)
+    lower = np.array([1e-8, 1e-6, -0.999, -2.0, 1e-4], dtype=float)
+    upper = np.array([max(10.0, w_max * 10), 10.0, 0.999, 2.0, 3.0], dtype=float)
+    base_a = max(float(np.nanmin(w_obs)) * 0.5, 1e-5)
+    starts = [
+        [base_a, 0.15, -0.25, 0.0, 0.20],
+        [base_a, 0.30, -0.50, float(np.median(k)), 0.35],
+        [base_a, 0.08, 0.00, 0.0, 0.10],
+        [base_a, 0.20, 0.35, 0.0, 0.25],
+    ] if multi_start else [[base_a, 0.15, -0.25, 0.0, 0.20]]
+
+    attempts = []
+    for index, initial in enumerate(starts):
+        x0 = np.clip(np.asarray(initial, dtype=float), lower + 1e-8, upper - 1e-8)
+        try:
+            def residual(p):
+                return svi_total_variance(k, *p) - w_obs
+
+            def jacobian(p):
+                a0, b0, rho0, m0, sigma0 = p
+                x = k - m0
+                root = np.sqrt(x*x + sigma0*sigma0)
+                safe_root = np.maximum(root, 1e-14)
+                return np.column_stack((
+                    np.ones_like(k),
+                    rho0*x + root,
+                    b0*x,
+                    b0*(-rho0 - x/safe_root),
+                    b0*sigma0/safe_root,
+                ))
+
+            result = least_squares(
+                residual,
+                x0=x0,
+                jac=jacobian,
+                bounds=(lower, upper),
+                loss="soft_l1",
+                f_scale=0.01,
+                max_nfev=int(max_nfev),
+                ftol=1e-10,
+                xtol=1e-10,
+                gtol=1e-10,
+            )
+            score = float(np.mean(np.square(result.fun)))
+            attempts.append((score, index, result, None))
+        except Exception as exc:
+            attempts.append((float("inf"), index, None, f"{type(exc).__name__}: {exc}"))
+
+    valid = [x for x in attempts if x[2] is not None and np.isfinite(x[0])]
+    if not valid:
+        return {
+            "status": "FIT_FAILED",
+            "n_points": int(len(k)),
+            "n_unique_k": int(len(unique)),
+            "optimizer_success": False,
+            "optimizer_attempts": len(attempts),
+            "optimizer_errors": [x[3] for x in attempts if x[3]],
+            "reason": "all_optimizer_starts_failed",
+        }
+
+    score, best_start, result, _ = min(valid, key=lambda x: x[0])
     a, b, rho, m, sigma = [float(x) for x in result.x]
-    grid = np.linspace(min(-1.5, float(k.min()) - 0.25), max(1.5, float(k.max()) + 0.25), 501)
+    grid_lo = min(-1.5, float(k.min()) - 0.25)
+    grid_hi = max(1.5, float(k.max()) + 0.25)
+    grid = np.linspace(grid_lo, grid_hi, 1001)
     w = svi_total_variance(grid, a, b, rho, m, sigma)
     h = 1e-4
     wp = (svi_total_variance(grid + h, a, b, rho, m, sigma) - svi_total_variance(grid - h, a, b, rho, m, sigma)) / (2*h)
@@ -162,15 +236,28 @@ def fit_raw_svi(k: np.ndarray, iv_decimal: np.ndarray, T: float) -> dict[str, An
     rmse = float(np.sqrt(np.mean((svi_total_variance(k, *result.x) - w_obs) ** 2)))
     return {
         "status": "FIT_OK" if result.success else "FIT_FAILED",
-        "n_points": int(len(k)), "a": a, "b": b, "rho": rho, "m": m, "sigma": sigma,
-        "rmse_total_variance": rmse, "cost": float(result.cost),
+        "n_points": int(len(k)),
+        "n_unique_k": int(len(unique)),
+        "a": a, "b": b, "rho": rho, "m": m, "sigma": sigma,
+        "rmse_total_variance": rmse,
+        "rmse_iv_pp": float(np.sqrt(np.mean((np.sqrt(np.maximum(svi_total_variance(k, *result.x), 1e-12) / T) * 100 - iv * 100) ** 2))),
+        "cost": float(result.cost),
         "wing_slope_b_1plus_absrho": float(wing),
         "min_butterfly_g_grid": float(np.nanmin(g)),
-        "positive_total_variance_grid": bool(np.all(w > 0)),
         "butterfly_grid_nonnegative": bool(np.nanmin(g) >= -1e-6),
+        "positive_total_variance_grid": bool(np.all(w > 0)),
         "wing_slope_below_2": bool(wing < 2.0),
         "arbitrage_grid_status": "PASS_GRID_DIAGNOSTIC" if np.nanmin(g) >= -1e-6 and wing < 2.0 and np.all(w > 0) else "REVIEW_GRID_DIAGNOSTIC",
         "optimizer_success": bool(result.success),
+        "optimizer_message": str(result.message),
+        "optimizer_nfev": int(result.nfev),
+        "optimizer_optimality": float(result.optimality),
+        "optimizer_attempts": len(attempts),
+        "optimizer_successful_starts": len(valid),
+        "optimizer_best_start": int(best_start),
+        "optimizer_score_mean_squared_total_variance_residual": score,
+        "grid_domain": [float(grid_lo), float(grid_hi)],
+        "grid_points": int(len(grid)),
     }
 
 
