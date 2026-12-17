@@ -1,0 +1,24 @@
+QQQ Historical Options Lab — Module 4 P4.4–P4.7 installation
+
+Recommended: use QQQ_Module_04_v0.3.0_P4_4_P4_7_Patch.zip on top of the latest Module 4 Layout Overlap Hotfix already installed.
+
+1. Back up your repository or create a Git commit before applying.
+2. Extract the patch at the repository root and preserve folder paths.
+3. Allow overwrite of the listed Module 4 files and assets/data/exposure/manifest.json.
+4. Do not delete or replace the whole repository. Modules 1–3 are retained.
+5. Commit and push to GitHub Pages.
+6. Hard-refresh the site (Ctrl+F5) after deployment. The exposure CSS/JS asset query version is bumped to v=20261217-p447.
+7. Open exposure.html and verify the selected date loads DEX, Zero Gamma, advanced Greeks and historical comparison charts.
+
+Build / validate locally:
+  pip install -r requirements-module4.txt
+  PYTHONPATH=src python scripts/build_module4_p447.py --grid-points 21
+  PYTHONPATH=src python scripts/validate_module4_p447.py
+  PYTHONPATH=src pytest -q
+  python -m compileall -q src scripts tests
+  node --check assets/js/exposure.js
+
+Data provenance limitation:
+The supplied repository archive does not include canonical raw Parquet. P4.4–P4.7 JSON is built from Module 2 daily JSON and exact-date Module 3 underlying JSON. Rebuild/reconcile against canonical Parquet in the research environment before declaring final research release.
+
+Contract multiplier is fixed at 100. Do not infer dealer positioning from OI or Volume. Signed GEX/DEX and Zero Gamma are conditional hypothetical scenarios.

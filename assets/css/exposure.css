@@ -36,3 +36,9 @@
 @media(max-width:800px){.controls{grid-template-columns:repeat(2,minmax(0,1fr));}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));}.two-col{grid-template-columns:1fr;}}
 @media(max-width:600px){.chart-area{height:320px;min-height:320px;}.chart-area.compact{height:285px;min-height:285px;}}
 @media(max-width:480px){.controls{grid-template-columns:1fr;}.metrics{grid-template-columns:1fr 1fr;}.metric strong{font-size:16px;}.heatmap td{min-width:58px;padding:8px 5px;}}
+/* P4.4–P4.7 controls and dashboard extensions */
+.section-head select,#advanced-metric,#zero-gamma-scenario{max-width:100%;min-width:190px;background:#0c1524;color:#e7edf7;border:1px solid #26364d;border-radius:8px;padding:9px 11px;font:inherit;font-size:12px;}
+.section-head select:focus-visible,.controls select:focus-visible{outline:2px solid #55a7e8;outline-offset:2px;}
+#gamma-regime-metrics{margin:16px 0 10px;}
+#zero-gamma-diagnostics{margin-top:8px;line-height:1.6;}
+@media(max-width:600px){.section-head select,#advanced-metric,#zero-gamma-scenario{width:100%;min-width:0}.section-head{flex-wrap:wrap}}

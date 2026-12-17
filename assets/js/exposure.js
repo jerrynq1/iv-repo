@@ -2,7 +2,7 @@
   const $ = id => document.getElementById(id);
   const fmt = (v, d=0) => v == null || !Number.isFinite(Number(v)) ? '—' : Number(v).toLocaleString('en-US',{maximumFractionDigits:d});
   const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let manifest, current = {}, exportRows = {};
+  let manifest, current = {}, exportRows = {}, historical = null;
   const base='assets/data/exposure/';
   const COLORS={call:'#55a7e8',put:'#e2a65b',text:'#d7e2f0',muted:'#8fa1ba',grid:'#24344a'};
   const plotConfig={responsive:true,displaylogo:false,displayModeBar:'hover',scrollZoom:true,modeBarButtonsToRemove:['lasso2d','select2d'],toImageButtonOptions:{format:'png',filename:'qqq-module4-chart',height:900,width:1600,scale:2}};
@@ -43,6 +43,37 @@
     const neutral=[22,37,56],positive=[35,139,120],negative=[155,77,85];
     return rgb(neutral,signed&&value<0?negative:positive,t);
   }
+  function plotLines(target,traces,yTitle){
+    const el=$(target); if(!traces.length || !traces.some(t=>t.y.some(v=>v!=null&&Number.isFinite(Number(v))))){emptyPlot(target,'No eligible observations for this selection.');return}
+    const layout=plotLayout(yTitle);layout.height=340;layout.xaxis.type='category';layout.margin={l:78,r:24,t:24,b:62};
+    el.style.height='340px';Plotly.react(el,traces,layout,plotConfig).then(()=>{if(el.isConnected)Plotly.Plots.resize(el)});
+  }
+  function expirationPass(expiration){const selected=$('expiry-filter').value;if(selected!=='ALL'&&expiration!==selected)return false;const range=$('dte-filter')?.value||'ALL';if(range==='ALL')return true;const snap=new Date($('snapshot-date').value+'T00:00:00Z'),exp=new Date(expiration+'T00:00:00Z');const dte=Math.round((exp-snap)/86400000);if(range==='0-7')return dte>=0&&dte<=7;if(range==='8-30')return dte>=8&&dte<=30;if(range==='31-90')return dte>=31&&dte<=90;return dte>=91}
+  function selectedContracts(rows){return (rows||[]).filter(r=>expirationPass(r.expiration))}
+  function aggregateContracts(rows,fields){const m=new Map();for(const r of rows){const k=Number(r.strike);if(!Number.isFinite(k))continue;const b=m.get(k)||{};for(const f of fields){const v=r[f];if(v!=null&&Number.isFinite(Number(v)))b[f]=(b[f]||0)+Number(v)}m.set(k,b)}return [...m.entries()].sort((a,b)=>a[0]-b[0]).map(([strike,v])=>({strike,...v}))}
+  function renderAdvanced(){
+    const metric=$('advanced-metric').value, rows=(current.advanced?.by_strike_expiration||[]).filter(r=>expirationPass(r.expiration));
+    const sums=new Map();for(const r of rows){const k=Number(r.strike);sums.set(k,(sums.get(k)||0)+Number(r[metric]||0))}
+    const data=[...sums].sort((a,b)=>a[0]-b[0]).map(([strike,value])=>({strike,[metric]:value}));exportRows.advanced=data;plotBars('advanced-chart',data,[metric],'strike',metric.replaceAll('_',' '));
+  }
+  function renderDex(){
+    const side=$('side-filter').value, rows=(current.dex?.by_strike_expiration||[]).filter(r=>expirationPass(r.expiration));
+    const fields=side==='C'?['call_dex_spot_notional_usd']:side==='P'?['put_dex_spot_notional_usd']:['call_dex_spot_notional_usd','put_dex_spot_notional_usd'];
+    const sums=new Map();for(const r of rows){const k=Number(r.strike),b=sums.get(k)||{};for(const f of fields)b[f]=(b[f]||0)+Number(r[f]||0);sums.set(k,b)}
+    const data=[...sums].sort((a,b)=>a[0]-b[0]).map(([strike,v])=>({strike,...v}));exportRows.dex=data;plotBars('dex-chart',data,fields,'strike','DEX spot notional (USD)');
+  }
+  function renderZeroGamma(){
+    const pack=current.zero_gamma;if(!pack)return;const scenario=$('zero-gamma-scenario').value;const z=pack.scenarios?.[scenario]||pack;
+    $('zero-gamma-status').textContent=`${z.status} · ${scenario.replaceAll('_',' ')}`;
+    const roots=z.roots||[];const nearest=roots.length?roots.map(r=>fmt(r.spot,3)).join(' · '):'No root in supported range';
+    $('gamma-regime-metrics').innerHTML=metricCard('Scenario regime at Spot',z.regime_at_spot||'—')+metricCard('Signed GEX at Spot',`$${fmt(z.gex_at_spot_usd,0)}`)+metricCard('Zero Gamma root(s)',nearest)+metricCard('Supported Spot range',z.supported_spot_range?.map(x=>fmt(x,2)).join(' – ')||'—');
+    const grid=z.grid||[];exportRows.zero_gamma=grid.map(r=>({...r,scenario}));plotLines('zero-gamma-chart',[{type:'scatter',mode:'lines',name:'Signed GEX · 1% move',x:grid.map(x=>fmt(x.spot,2)),y:grid.map(x=>x.signed_gex_1pct_usd),line:{color:'#55a7e8',width:2},hovertemplate:'Hypothetical Spot %{x}<br>Signed GEX $%{y:,.0f}<extra></extra>'}],'Signed GEX (USD / 1% move)');
+    $('zero-gamma-diagnostics').textContent=`Root method: ${z.root_method||'—'} · Grid: ${z.grid_points||0} points · Range: ${z.supported_spot_range?.join('–')||'—'} · Roots found: ${z.diagnostics?.roots_found??roots.length}. ${z.warning||''}`;
+  }
+  function renderHistorical(){
+    if(!historical)return;const days=historical.days||[];const dates=days.map(x=>x.snapshot_date);const spots=days.map(x=>x.spot_close);const scenario=$('zero-gamma-scenario').value;const roots=days.map(x=>x.zero_gamma_first_root_by_scenario?.[scenario]??null);
+    plotLines('historical-chart',[{type:'scatter',mode:'lines',name:'QQQ Spot close',x:dates,y:spots,line:{color:'#55a7e8',width:2}},{type:'scatter',mode:'markers',name:'First Zero Gamma root',x:dates,y:roots,marker:{color:'#e2a65b',size:5},connectgaps:false}],'QQQ price (USD)');
+  }
   function renderHeatmap(rows,metric,side){
     let field=metric;
     if(side==='C')field=({unsigned_total_gex_1pct_usd:'call_gex_1pct_usd',total_oi:'call_oi',total_volume:'call_volume'})[metric]||metric;
@@ -55,7 +86,7 @@
     const values=strikes.map(strike=>expiries.map(exp=>{const cell=lookup.get(`${strike}|${exp}`);return !cell||cell[field]==null?null:Number(cell[field])}));
     const finite=values.flat().filter(v=>v!=null&&Number.isFinite(v));
     if(!finite.length){$('heatmap').innerHTML='<div class="empty-state">No valid values for this heatmap metric.</div>';exportRows.heatmap=[];return}
-    const signed=['mean_delta','mean_theta_per_day','mean_rho_per_1_rate_point'].includes(metric);
+    const signed=['mean_delta','mean_theta_per_day','mean_rho_per_1_rate_point','dex_spot_notional_usd','vanna_oi_weighted','charm_day_oi_weighted'].includes(metric);
     const max=Math.max(...finite.map(v=>Math.abs(v)));
     exportRows.heatmap=strikes.flatMap((strike,i)=>expiries.map((exp,j)=>({strike,expiration:exp,metric:field,value:values[i][j],missing:values[i][j]==null})));
     let html='<div class="heatmap-scroll"><table class="heatmap"><thead><tr><th>Strike</th>'+expiries.map(e=>`<th>${esc(e)}</th>`).join('')+'</tr></thead><tbody>';
@@ -65,12 +96,12 @@
   function render(){
     const g=current.gex,o=current.oi_volume,gr=current.greeks;if(!g||!o||!gr)return;
     // Clear all exports first: an empty filter must never leave a previous selection exportable.
-    exportRows={gex:[],oi:[],volume:[],greeks:[],heatmap:[]};
+    exportRows={gex:[],oi:[],volume:[],greeks:[],heatmap:[],dex:[],advanced:[],zero_gamma:[]};
     document.querySelectorAll('[data-export]').forEach(btn=>{btn.disabled=true;btn.setAttribute('aria-disabled','true')});
     const exp=$('expiry-filter').value,side=$('side-filter').value;
     const allCells=g.by_strike_expiration||[];
-    const cells=exp==='ALL'?allCells:allCells.filter(x=>x.expiration===exp);
-    const greekCells=(gr.by_strike_expiration||[]).filter(x=>exp==='ALL'||x.expiration===exp);
+    const cells=allCells.filter(x=>expirationPass(x.expiration));
+    const greekCells=(gr.by_strike_expiration||[]).filter(x=>expirationPass(x.expiration));
     const greekKey=$('greek-metric').value;
     const aggregate=field=>{const m=new Map();for(const c of cells){if(c[field]!=null){const key=Number(c.strike);m.set(key,(m.get(key)||0)+Number(c[field]))}}return m};
     const callG=aggregate('call_gex_1pct_usd'),putG=aggregate('put_gex_1pct_usd'),callOI=aggregate('call_oi'),putOI=aggregate('put_oi'),callV=aggregate('call_volume'),putV=aggregate('put_volume');
@@ -80,10 +111,10 @@
     const gMaps={'call_gex_1pct_usd':callG,'put_gex_1pct_usd':putG};
     const oMaps={'call_oi':callOI,'put_oi':putOI,'call_volume':callV,'put_volume':putV};
     const reaggregate=(fields,maps)=>strikes.map(strike=>{const row={strike};fields.forEach(f=>{const v=maps[f].get(strike);row[f]=v===undefined?null:v});return row});
-    const gProfile=exp==='ALL'?(g.by_strike||[]):reaggregate(sideFields.gex,gMaps);
-    const oProfile=exp==='ALL'?(o.by_strike||[]):reaggregate([...sideFields.oi,...sideFields.volume],oMaps);
+    const allExpFilter=exp==='ALL'&&($('dte-filter').value==='ALL');const gProfile=allExpFilter?(g.by_strike||[]):reaggregate(sideFields.gex,gMaps);
+    const oProfile=allExpFilter?(o.by_strike||[]):reaggregate([...sideFields.oi,...sideFields.volume],oMaps);
     const greekAgg=new Map();for(const c of greekCells){const k=Number(c.strike),n=Number(c.greek_count||0),v=c[greekKey];if(v==null||!n)continue;const a=greekAgg.get(k)||{sum:0,n:0};a.sum+=Number(v)*n;a.n+=n;greekAgg.set(k,a)}
-    const greekProfile=exp==='ALL'?(gr.by_strike||[]):strikes.map(strike=>({strike,[greekKey]:greekAgg.has(strike)?greekAgg.get(strike).sum/greekAgg.get(strike).n:null}));
+    const greekProfile=allExpFilter?(gr.by_strike||[]):strikes.map(strike=>({strike,[greekKey]:greekAgg.has(strike)?greekAgg.get(strike).sum/greekAgg.get(strike).n:null}));
     const gFields=sideFields.gex,oiFields=sideFields.oi,volFields=sideFields.volume;
     exportRows.gex=gProfile.map(r=>({strike:r.strike,...Object.fromEntries(gFields.map(f=>[f,r[f]??null]))}));
     exportRows.oi=oProfile.map(r=>({strike:r.strike,...Object.fromEntries(oiFields.map(f=>[f,r[f]??null]))}));
@@ -93,30 +124,38 @@
     plotBars('oi-chart',oProfile,oiFields,'strike','Open Interest',true);
     plotBars('volume-chart',oProfile,volFields,'strike','Daily contracts traded',true);
     plotBars('greeks-chart',greekProfile,[greekKey],'strike',greekKey.replaceAll('_',' '));
-    renderHeatmap(cells,$('heat-metric').value,side);
+    const heatMetric=$('heat-metric').value;const heatRows=cells.map(c=>({...c}));
+    if(['dex_spot_notional_usd','vanna_oi_weighted','charm_day_oi_weighted'].includes(heatMetric)){
+      const agg=new Map();const add=(r,field,value)=>{const key=`${Number(r.strike)}|${r.expiration}`;const a=agg.get(key)||0;agg.set(key,a+(Number(value)||0))};
+      const dexRows=(current.dex?.by_strike_expiration||[]).filter(r=>expirationPass(r.expiration));
+      if(heatMetric==='dex_spot_notional_usd')dexRows.forEach(r=>add(r,heatMetric,side==='C'?r.call_dex_spot_notional_usd:side==='P'?r.put_dex_spot_notional_usd:(Number(r.call_dex_spot_notional_usd||0)+Number(r.put_dex_spot_notional_usd||0))));
+      else (current.advanced?.by_strike_expiration||[]).filter(r=>expirationPass(r.expiration)).forEach(r=>add(r,heatMetric,r[heatMetric]));
+      heatRows.forEach(c=>{const key=`${Number(c.strike)}|${c.expiration}`;c[heatMetric]=agg.has(key)?agg.get(key):null});
+    }
+    renderHeatmap(heatRows,heatMetric,side);renderDex();renderAdvanced();renderZeroGamma();renderHistorical();
     Object.entries(exportRows).forEach(([name,rows])=>{const btn=document.querySelector(`[data-export="${name}"]`);if(btn){const enabled=Array.isArray(rows)&&rows.length>0;btn.disabled=!enabled;btn.setAttribute('aria-disabled',String(!enabled))}});
     const s=o.summary,gs=g.summary;
-    $('summary-metrics').innerHTML=metricCard('QQQ close',fmt(g.spot_close,2))+metricCard('Total Call OI',fmt(s.call_oi))+metricCard('Total Put OI',fmt(s.put_oi))+metricCard('Unsigned GEX · 1% move',`$${fmt(gs.unsigned_total_gex_1pct_usd/1e6,2)}M`);
+    const scenario=$('zero-gamma-scenario').value, sg=g.signed_scenarios?.[scenario]?.net_gex_1pct_usd, sd=current.dex?.signed_scenarios?.[scenario]?.net_dex_spot_notional_usd; $('summary-metrics').innerHTML=metricCard('QQQ close',fmt(g.spot_close,2))+metricCard('Total Call OI',fmt(s.call_oi))+metricCard('Total Put OI',fmt(s.put_oi))+metricCard('Unsigned GEX · 1% move',`$${fmt(gs.unsigned_total_gex_1pct_usd/1e6,2)}M`)+metricCard('Total Volume',fmt(s.call_volume+s.put_volume))+metricCard('DEX spot notional · Call',`$${fmt(current.dex?.summary?.call_dex_spot_notional_usd/1e6,2)}M`)+metricCard('DEX spot notional · Put',`$${fmt(current.dex?.summary?.put_dex_spot_notional_usd/1e6,2)}M`)+metricCard('Hypothetical signed GEX',`$${fmt(sg/1e6,2)}M`)+metricCard('Hypothetical signed DEX',`$${fmt(sd/1e6,2)}M`);
     $('model-notes').textContent=`Snapshot ${g.snapshot_date} · BSM ACT/365 · IV decimal assumption · r=${gr.model_inputs.risk_free_rate_annual} · q=${gr.model_inputs.dividend_yield_annual} · multiplier ${gr.model_inputs.contract_multiplier}.`;
   }
   async function loadDate(date){
     $('load-status').textContent=`Loading ${date}…`;
-    const [gex,oi,greeks]=await Promise.all([get(`gex/days/${date}.json`),get(`oi_volume/days/${date}.json`),get(`greeks/days/${date}.json`)]);
-    current={gex,oi_volume:oi,greeks};const exps=[...new Set((gex.by_expiration||[]).map(x=>x.expiration))].sort();const old=$('expiry-filter').value;
+    const [gex,oi,greeks,dex,advanced,zeroGamma]=await Promise.all([get(`gex/days/${date}.json`),get(`oi_volume/days/${date}.json`),get(`greeks/days/${date}.json`),get(`dex/days/${date}.json`),get(`advanced/days/${date}.json`),get(`zero_gamma/days/${date}.json`)]);
+    current={gex,oi_volume:oi,greeks,dex,advanced,zero_gamma:zeroGamma};const exps=[...new Set((gex.by_expiration||[]).map(x=>x.expiration))].sort();const old=$('expiry-filter').value;
     $('expiry-filter').innerHTML='<option value="ALL">All expirations</option>'+exps.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');if(exps.includes(old))$('expiry-filter').value=old;
     render();$('load-status').textContent=`Loaded ${date} · ${fmt(gex.summary.contract_count)} contracts · ${fmt(greeks.summary.calculated_count)} Greeks calculated`;
   }
   async function init(){
     try{
       if(!window.Plotly)throw Error('Plotly.js failed to load. Check CDN access or network policy.');
-      manifest=await get('manifest.json');const dates=(manifest.outputs||[]).filter(x=>x.path.startsWith('gex/days/')).map(x=>x.path.split('/').pop().replace('.json','')).sort();
+      manifest=await get('manifest.json');historical=await get('historical_comparison.json');const dates=(manifest.outputs||[]).filter(x=>x.path.startsWith('gex/days/')).map(x=>x.path.split('/').pop().replace('.json','')).sort();
       if(!dates.length)throw Error('No GEX daily JSON files found in the manifest.');
       $('snapshot-date').innerHTML=dates.map(d=>`<option value="${d}">${d}</option>`).join('');$('snapshot-date').value=dates.at(-1);await loadDate($('snapshot-date').value);
       $('snapshot-date').addEventListener('change',e=>loadDate(e.target.value).catch(err=>$('load-status').textContent=err.message));
-      ['expiry-filter','side-filter','heat-metric','greek-metric'].forEach(id=>$(id).addEventListener('change',render));
+      ['expiry-filter','side-filter','dte-filter','heat-metric','greek-metric'].forEach(id=>$(id).addEventListener('change',render));$('advanced-metric').addEventListener('change',renderAdvanced);$('zero-gamma-scenario').addEventListener('change',render);
       document.querySelectorAll('[data-export]').forEach(btn=>btn.addEventListener('click',()=>downloadCSV(btn.dataset.export,exportRows[btn.dataset.export])));
-      if(window.ResizeObserver){const ro=new ResizeObserver(entries=>entries.forEach(entry=>{const el=entry.target;if(el.data&&window.Plotly)Plotly.Plots.resize(el)}));['gex-chart','oi-chart','volume-chart','greeks-chart'].forEach(id=>ro.observe($(id)));}
-      window.addEventListener('resize',()=>{['gex-chart','oi-chart','volume-chart','greeks-chart'].forEach(id=>{const el=$(id);if(el.data&&window.Plotly)Plotly.Plots.resize(el)})});
+      if(window.ResizeObserver){const ro=new ResizeObserver(entries=>entries.forEach(entry=>{const el=entry.target;if(el.data&&window.Plotly)Plotly.Plots.resize(el)}));['gex-chart','oi-chart','volume-chart','greeks-chart','dex-chart','advanced-chart','zero-gamma-chart','historical-chart'].forEach(id=>ro.observe($(id)));}
+      window.addEventListener('resize',()=>{['gex-chart','oi-chart','volume-chart','greeks-chart','dex-chart','advanced-chart','zero-gamma-chart','historical-chart'].forEach(id=>{const el=$(id);if(el.data&&window.Plotly)Plotly.Plots.resize(el)})});
     }catch(e){$('load-status').textContent=`Unable to load Module 4 data: ${e.message}`;}
   }
   init();
