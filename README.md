@@ -7,6 +7,7 @@ A static historical research website for QQQ end-of-day options data. Python/Col
 - **Module 1 — Data Audit:** audits the source Parquet and produces traceable quality flags and reports. The audited raw dataset remains the source of truth.
 - **Module 2 — Options Chain Explorer:** read-only historical EOD chain search, filters, pagination and contract history. It is not live options flow; OI does not identify dealer/customer net positioning.
 - **Module 3 — Volatility Surface:** historical IV Smile/Skew, Term Structure proxies, 3D observations, Raw SVI, SSVI, arbitrage diagnostics, historical analytics and P2 research validation.
+- **Module 4 — Greeks & Exposure (Core v0.1.0):** BSM Greeks, OI/Volume analytics and unsigned/scenario-signed GEX. See `MODULE_04_GUIDE.md`; P4.4–P4.10 remain future stages.
 
 ## Architecture and data
 
@@ -41,3 +42,15 @@ for f in assets/js/*.js; do node --check "$f"; done
 ```
 
 Read all calibration and research diagnostics with their limitations. `FIT_OK` is optimizer convergence, not an arbitrage-free guarantee. Finite-grid and sufficient-condition checks are diagnostics, not universal proofs. The walk-forward results are a one-step persistence benchmark on a limited historical sample, not a validated trading strategy or evidence of robust forecasting skill.
+
+
+## Module 4 — P4.1 to P4.3
+
+Install the Module 4 dependencies and build the core outputs:
+
+```bash
+python -m pip install -r requirements-module4.txt
+PYTHONPATH=src python scripts/build_module4_core.py
+```
+
+Add `--write-parquet` to persist contract-level Greeks, GEX components and OI changes as Parquet (requires `pyarrow`). The contract multiplier is fixed at 100. The current build joins versioned Module 2 JSON shards to exact-date Module 3 underlying snapshots; see the Module 4 guide for the remaining canonical-Parquet reconciliation gate and methodology caveats.

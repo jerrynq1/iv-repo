@@ -1,0 +1,6 @@
+# Module 4 P4.1-P4.3 core build and QA
+numpy==2.3.5
+scipy==1.17.0
+pandas==2.2.3
+pyarrow>=18.0.0
+pytest==9.0.2
