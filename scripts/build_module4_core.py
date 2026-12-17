@@ -87,6 +87,53 @@ def aggregate_greeks(rows, key_name):
     return result
 
 
+def aggregate_strike_expiration(records, greeks_rows, gex_contracts):
+    """Contract-backed strike x expiry cells; never infer a cross-tab from marginals."""
+    cells = {}
+    greek_by_id = {x.get("contract_id"): x for x in greeks_rows if x.get("contract_id")}
+    gex_by_id = {x.get("contract_id"): x for x in gex_contracts if x.get("contract_id")}
+    for row in records:
+        if row.get("right") not in ("C", "P"):
+            continue
+        key = (float(row["strike"]), str(row["expiration"]))
+        cell = cells.setdefault(key, {"strike": key[0], "expiration": key[1],
+            "call_oi": 0, "put_oi": 0, "call_volume": 0, "put_volume": 0,
+            "call_gex_1pct_usd": 0.0, "put_gex_1pct_usd": 0.0,
+            "gamma_sum": 0.0, "delta_sum": 0.0, "theta_sum": 0.0, "vega_sum": 0.0, "rho_sum": 0.0, "greek_count": 0, "gamma_count": 0, "contract_count": 0})
+        side = "call" if row["right"] == "C" else "put"
+        if row.get("open_interest") is not None:
+            cell[f"{side}_oi"] += int(row["open_interest"])
+        if row.get("volume") is not None:
+            cell[f"{side}_volume"] += int(row["volume"])
+        cell["contract_count"] += 1
+        gr = greek_by_id.get(row.get("contract_id"), {})
+        if gr.get("calculation_status") == "OK":
+            for src, dst in (("gamma", "gamma_sum"), ("delta", "delta_sum"),
+                             ("theta_per_day", "theta_sum"),
+                             ("vega_per_1_vol_point", "vega_sum"),
+                             ("rho_per_1_rate_point", "rho_sum")):
+                if gr.get(src) is not None:
+                    cell[dst] += float(gr[src])
+            if gr.get("gamma") is not None: cell["gamma_count"] += 1
+            cell["greek_count"] += 1
+        gx = gex_by_id.get(row.get("contract_id"), {})
+        if gx:
+            cell[f"{side}_gex_1pct_usd"] += float(gx.get("gex_1pct_usd") or 0.0)
+    out = []
+    for cell in cells.values():
+        cell["total_oi"] = cell["call_oi"] + cell["put_oi"]
+        cell["total_volume"] = cell["call_volume"] + cell["put_volume"]
+        cell["unsigned_total_gex_1pct_usd"] = cell["call_gex_1pct_usd"] + cell["put_gex_1pct_usd"]
+        cell["mean_gamma"] = cell["gamma_sum"] / cell["gamma_count"] if cell["gamma_count"] else None
+        for src, dst in (("delta_sum", "mean_delta"), ("theta_sum", "mean_theta_per_day"),
+                         ("vega_sum", "mean_vega_per_1_vol_point"), ("rho_sum", "mean_rho_per_1_rate_point")):
+            cell[dst] = cell[src] / cell["greek_count"] if cell["greek_count"] else None
+            del cell[src]
+        del cell["gamma_sum"]
+        out.append(cell)
+    return sorted(out, key=lambda x: (x["expiration"], x["strike"]))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT, help="Repository root")
@@ -193,9 +240,12 @@ def main():
         previous_oi = current_oi
         gex = build_gex_analytics(records, gamma_values, float(spot), CONTRACT_MULTIPLIER)
         gex_contract_rows.extend({"snapshot_date": snapshot, "spot_close": float(spot), **x} for x in gex["contracts"])
+        cross = aggregate_strike_expiration(records, greeks_rows, gex["contracts"])
+        greeks_payload["by_strike_expiration"] = cross
+        oi_payload["by_strike_expiration"] = cross
         gex_payload = {"snapshot_date": snapshot, "spot_close": float(spot),
                        "summary": gex["summary"], "by_strike": gex["by_strike"],
-                       "by_expiration": gex["by_expiration"], "signed_scenarios": gex["signed_scenarios"],
+                       "by_expiration": gex["by_expiration"], "by_strike_expiration": cross, "signed_scenarios": gex["signed_scenarios"],
                        "methodology": gex["methodology"],
                        "interpretation_warning": "Unsigned GEX is an OI-weighted model measure. Signed totals are hypothetical position scenarios, not observed dealer inventory."}
 

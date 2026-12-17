@@ -1,6 +1,6 @@
 # Module 4 — Greeks & Exposure (Core v0.1.0)
 
-This release implements the quantitative foundations P4.1–P4.3. It does not yet include the Zero Gamma engine, DEX, advanced Greeks, scenario simulator, historical research, or a browser dashboard.
+This core build implements P4.1–P4.3 and includes a preliminary static dashboard preview for GEX, OI/Volume and strike × expiration heatmap. It does not yet include the Zero Gamma engine, DEX, advanced Greeks, scenario simulator or historical research. See `MODULE_04_DASHBOARD_PREVIEW_REPORT.md` for this increment’s validation and limitations.
 
 ## Included
 
@@ -44,7 +44,7 @@ Outputs are written to `assets/data/exposure/`:
 - `manifest.json` — source manifest hashes, assumptions, status counts and output SHA-256 checksums.
 - `reports/P4_1_P4_3_BUILD_REPORT.md` — build summary.
 
-The JSON exports are intended for the static frontend. Contract-level rows are not duplicated into large public JSON shards; enable Parquet export in the research environment when contract-level persistence is required.
+The JSON exports are intended for the static frontend. Open `exposure.html` for the Module 4 dashboard preview. Contract-level rows are not duplicated into large public JSON shards; enable Parquet export in the research environment when contract-level persistence is required.
 
 ## Current source limitation
 
