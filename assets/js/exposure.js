@@ -35,29 +35,41 @@
     const layout=plotLayout('',yTitle);layout.barmode='group';layout.bargap=compact?.12:.18;layout.margin={l:compact?62:72,r:18,t:20,b:52};layout.height=compact?285:350;layout.xaxis.tickformat=',.2f';layout.uirevision=`${target}-${$('snapshot-date').value}-${$('expiry-filter').value}`;
     Plotly.react($(target),traces,layout,plotConfig);
   }
+  // Heatmap intentionally uses the previously proven HTML table renderer.
+  // Plotly remains the renderer for GEX/OI/Volume/Greeks profiles.
   function heatmap(rows,metric,side){
-    if(side==='C') metric=({unsigned_total_gex_1pct_usd:'call_gex_1pct_usd',total_oi:'call_oi',total_volume:'call_volume'})[metric]||metric;
-    if(side==='P') metric=({unsigned_total_gex_1pct_usd:'put_gex_1pct_usd',total_oi:'put_oi',total_volume:'put_volume'})[metric]||metric;
-    const expiries=[...new Set(rows.map(x=>x.expiration))].sort(),strikes=[...new Set(rows.map(x=>Number(x.strike)))].sort((a,b)=>a-b);
+    if(side==='C') metric=({'unsigned_total_gex_1pct_usd':'call_gex_1pct_usd','total_oi':'call_oi','total_volume':'call_volume'})[metric]||metric;
+    if(side==='P') metric=({'unsigned_total_gex_1pct_usd':'put_gex_1pct_usd','total_oi':'put_oi','total_volume':'put_volume'})[metric]||metric;
+    const expiries=[...new Set(rows.map(x=>x.expiration))].sort();
+    const strikes=[...new Set(rows.map(x=>Number(x.strike)))].sort((a,b)=>a-b);
     $('heatmap-meta').textContent=`${strikes.length} strikes · ${expiries.length} expirations · ${metric.replaceAll('_',' ')}`;
-    if(!rows.length){emptyPlot('heatmap','No cross-tab data available for this selection.');return}
+    if(!rows.length){$('heatmap').innerHTML='<div class="empty-state">No cross-tab data available for this selection.</div>';exportRows.heatmap=[];return}
     const lookup=new Map(rows.map(x=>[`${Number(x.strike)}|${x.expiration}`,x]));
-    const z=strikes.map(strike=>expiries.map(exp=>{const cell=lookup.get(`${strike}|${exp}`);return !cell||cell[metric]==null?null:Number(cell[metric])}));
-    const custom=strikes.map(strike=>expiries.map(exp=>{const c=lookup.get(`${strike}|${exp}`);return c?[c.contract_count,c.total_oi,c.total_volume,c.call_gex_1pct_usd,c.put_gex_1pct_usd]:null}));
-    const finite=z.flat().filter(v=>v!=null&&Number.isFinite(v));if(!finite.length){emptyPlot('heatmap','No valid values for this heatmap metric.');return}
-    const max=Math.max(...finite.map(Math.abs));
-    exportRows.heatmap=strikes.flatMap((strike,i)=>expiries.map((exp,j)=>({strike,expiration:exp,metric,value:z[i][j],missing:z[i][j]==null})));
-    const trace={type:'heatmap',x:expiries,y:strikes,z,customdata:custom,colorscale:[[0,'#9b4d55'],[.5,'#172538'],[1,'#238b78']],zmid:0, zmin:metric.includes('gex')?-max:0,zmax:max,connectgaps:false,colorbar:{title:{text:metric.replaceAll('_',' '),font:{color:COLORS.muted}},tickfont:{color:COLORS.muted}},
-      hovertemplate:'Strike %{y}<br>Expiration %{x}<br>Value %{z:,.6g}<br>Contracts %{customdata[0]}<br>Total OI %{customdata[1]}<br>Total Volume %{customdata[2]}<br>Call GEX %{customdata[3]:,.5g}<br>Put GEX %{customdata[4]:,.5g}<extra></extra>'};
-    const heatHeight=Math.max(390,Math.min(760,strikes.length*17+130));
-    $('heatmap').style.height=`${heatHeight}px`;
-    const layout={...plotLayout('', 'Strike'),height:heatHeight,margin:{l:78,r:105,t:20,b:100},xaxis:{...plotLayout().xaxis,title:{text:'Expiration'},tickangle:-45},yaxis:{...plotLayout().yaxis,title:{text:'Strike'},type:'linear'},hovermode:'closest',uirevision:`heat-${$('snapshot-date').value}-${metric}-${side}-${$('expiry-filter').value}`};
-    Plotly.react($('heatmap'),[trace],layout,plotConfig);
+    const values=rows.map(x=>x[metric]).filter(v=>v!=null&&Number.isFinite(Number(v))).map(Number);
+    if(!values.length){$('heatmap').innerHTML='<div class="empty-state">No valid values for this heatmap metric.</div>';exportRows.heatmap=[];return}
+    const max=Math.max(...values.map(Math.abs),1e-12);
+    let html='<table class="heatmap"><thead><tr><th>Strike</th>'+expiries.map(e=>`<th>${esc(e)}</th>`).join('')+'</tr></thead><tbody>';
+    for(const strike of strikes){
+      html+=`<tr><td>${fmt(strike,2)}</td>`;
+      for(const exp of expiries){
+        const cell=lookup.get(`${strike}|${exp}`),v=cell?.[metric];
+        if(!cell||v==null||!Number.isFinite(Number(v))){html+='<td title="Missing combination" class="heatmap-missing">·</td>';continue}
+        const n=Number(v),alpha=Math.min(.88,.12+.76*Math.sqrt(Math.abs(n)/max));
+        const bg=n>=0?`rgba(48,151,124,${alpha})`:`rgba(192,91,79,${alpha})`;
+        html+=`<td style="background:${bg}" title="Strike ${strike} · ${esc(exp)} · ${esc(metric)}: ${fmt(n,6)}">${fmt(n,metric.includes('gex')?0:metric.includes('gamma')?5:2)}</td>`;
+      }
+      html+='</tr>';
+    }
+    html+='</tbody></table>';$('heatmap').innerHTML=html;
+    exportRows.heatmap=strikes.flatMap(strike=>expiries.map(exp=>{const c=lookup.get(`${strike}|${exp}`),v=c?.[metric];return {strike,expiration:exp,metric,value:v??null,missing:!c||v==null}}));
   }
   function render(){
+    exportRows={gex:[],oi:[],volume:[],greeks:[],heatmap:[]};
     const g=current.gex,o=current.oi_volume,gr=current.greeks;if(!g||!o||!gr)return;
     const exp=$('expiry-filter').value,side=$('side-filter').value;
-    const gRows=selected(g.by_strike),oRows=selected(o.by_strike),grRows=selected(gr.by_strike);
+    // by_strike datasets are already aggregated across expirations and have no expiration field.
+    // Always start from the complete strike universe; apply expiry through the cross-tab below.
+    const gRows=g.by_strike||[],oRows=o.by_strike||[],grRows=gr.by_strike||[];
     const greekCells=selected(g.by_strike_expiration||[]),greekKey=$('greek-metric').value;
     const greekByStrike=new Map();for(const c of greekCells){const a=greekByStrike.get(c.strike)||{sum:0,n:0};if(c[greekKey]!=null&&c.greek_count){a.sum+=Number(c[greekKey])*Number(c.greek_count);a.n+=Number(c.greek_count)}greekByStrike.set(c.strike,a)}
     const greekProfile=exp==='ALL'?grRows:grRows.map(r=>({strike:r.strike,[greekKey]:greekByStrike.get(r.strike)?.n?greekByStrike.get(r.strike).sum/greekByStrike.get(r.strike).n:null}));
@@ -70,10 +82,10 @@
     const reaggregate=(baseRows,fields,maps)=>exp==='ALL'?baseRows:baseRows.map(r=>{const out={strike:r.strike};fields.forEach((f,i)=>{const v=maps[i].get(r.strike);out[f]=v===undefined?null:v});return out});
     const gProfile=reaggregate(gRows,gFields,gFields.map(f=>f.startsWith('call')?callG:putG));
     const oFields=[...new Set([...oiFields,...volFields])];const oMaps={call_oi:callOI,put_oi:putOI,call_volume:callV,put_volume:putV};const oProfile=exp==='ALL'?oRows:oRows.map(r=>{const out={strike:r.strike};oFields.forEach(f=>{const v=oMaps[f].get(r.strike);out[f]=v===undefined?null:v});return out});
-    exportRows.gex=gProfile.map(r=>({strike:r.strike,...Object.fromEntries(gFields.map(f=>[f,r[f]]))}));
-    exportRows.oi=oProfile.map(r=>({strike:r.strike,...Object.fromEntries(oiFields.map(f=>[f,r[f]]))}));
-    exportRows.volume=oProfile.map(r=>({strike:r.strike,...Object.fromEntries(volFields.map(f=>[f,r[f]]))}));
-    exportRows.greeks=greekProfile.map(r=>({strike:r.strike,[greekKey]:r[greekKey]}));
+    exportRows.gex=gProfile.filter(r=>gFields.some(f=>r[f]!=null&&Number.isFinite(Number(r[f])))).map(r=>({strike:r.strike,...Object.fromEntries(gFields.map(f=>[f,r[f]]))}));
+    exportRows.oi=oProfile.filter(r=>oiFields.some(f=>r[f]!=null&&Number.isFinite(Number(r[f])))).map(r=>({strike:r.strike,...Object.fromEntries(oiFields.map(f=>[f,r[f]]))}));
+    exportRows.volume=oProfile.filter(r=>volFields.some(f=>r[f]!=null&&Number.isFinite(Number(r[f])))).map(r=>({strike:r.strike,...Object.fromEntries(volFields.map(f=>[f,r[f]]))}));
+    exportRows.greeks=greekProfile.filter(r=>r[greekKey]!=null&&Number.isFinite(Number(r[greekKey]))).map(r=>({strike:r.strike,[greekKey]:r[greekKey]}));
     plotBars('gex-chart',gProfile,gFields,'strike','USD exposure / 1% QQQ move');
     plotBars('oi-chart',oProfile,oiFields,'strike','Open Interest',true);
     plotBars('volume-chart',oProfile,volFields,'strike','Daily contracts traded',true);
@@ -81,6 +93,7 @@
     heatmap(cells,$('heat-metric').value,side);
     const s=o.summary,gs=g.summary;
     $('summary-metrics').innerHTML=metricCard('QQQ close',fmt(g.spot_close,2))+metricCard('Total Call OI',fmt(s.call_oi))+metricCard('Total Put OI',fmt(s.put_oi))+metricCard('Unsigned GEX · 1% move',`$${fmt(gs.unsigned_total_gex_1pct_usd/1e6,2)}M`);
+    document.querySelectorAll('[data-export]').forEach(btn=>{const rows=exportRows[btn.dataset.export]||[];btn.disabled=!rows.length;btn.title=rows.length?'Export current filtered data':'No data available for the current filters';});
     $('model-notes').textContent=`Snapshot ${g.snapshot_date} · BSM ACT/365 · IV decimal assumption · r=${gr.model_inputs.risk_free_rate_annual} · q=${gr.model_inputs.dividend_yield_annual} · multiplier ${gr.model_inputs.contract_multiplier}.`;
   }
   async function loadDate(date){

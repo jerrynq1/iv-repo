@@ -14,3 +14,12 @@
 @media(max-width:600px){.chart-area{height:320px;min-height:320px}.chart-area.compact{height:285px;min-height:285px}}
 .chart-actions{display:flex;justify-content:flex-end;margin:4px 2px 0}.export-btn{background:#132238;border:1px solid #344862;color:#cbd8e8;border-radius:7px;padding:6px 11px;font-size:11px;cursor:pointer}.export-btn:hover{background:#1c314d;border-color:#55a7e8;color:#fff}
 .chart-actions{display:flex;justify-content:flex-end;margin:4px 2px 0}.export-btn{background:#132238;border:1px solid #344862;color:#cbd8e8;border-radius:7px;padding:6px 11px;font-size:11px;cursor:pointer}.export-btn:hover{background:#1c314d;border-color:#55a7e8;color:#fff}
+/* Restored compact, readable heatmap table; Plotly is reserved for profile charts. */
+#heatmap{height:auto!important;min-height:0!important;overflow:visible!important;contain:none!important;}
+#heatmap .heatmap{border-collapse:separate;border-spacing:3px;min-width:100%;font-size:11px;}
+#heatmap .heatmap th{position:sticky;top:0;background:#101b2b;color:#a8b8cd;padding:8px;white-space:nowrap;z-index:1;}
+#heatmap .heatmap th:first-child{left:0;z-index:2;}
+#heatmap .heatmap td{min-width:46px;text-align:center;padding:9px 5px;border-radius:4px;color:#f3f7ff;font-variant-numeric:tabular-nums;}
+#heatmap .heatmap td:first-child{position:sticky;left:0;background:#101b2b;color:#dce7f7;font-weight:600;z-index:1;}
+#heatmap .heatmap td.heatmap-missing{background:#172235;color:#62748c;}
+.heatmap-wrap{overflow:auto!important;max-height:620px;contain:none!important;}
