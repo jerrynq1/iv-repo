@@ -1,0 +1,23 @@
+QQQ Historical Options Lab — Module 4 v1.0.0-rc1
+
+PATCH INSTALL (for the v0.3.0 full repository snapshot)
+1. Back up your repository first.
+2. Extract QQQ_Module_04_v1.0.0_RC1_Patch.zip into the repository root, preserving folders and allowing overwrite.
+3. Commit and push the changes to the same GitHub Pages branch/root used by the current site.
+4. Hard-refresh the page (Ctrl+F5) after deployment; exposure.html uses a new versioned CSS/JS query string.
+5. Verify all sections: GEX/OI/Volume, table Heatmap, Greeks, Zero Gamma, DEX, Advanced Greeks, Historical Comparison, Scenario Simulator, Historical Research.
+6. Verify scenario controls for price, IV volatility points, calendar days, sign scenario and metric; test CSV export for valid and invalid states.
+
+FULL PACKAGE
+The Full ZIP is a complete repository snapshot. Use it only if you intend to replace the repository contents after backing up the current repository. Do not merge it over an unknown newer commit without reviewing differences.
+
+BUILD / QA
+- Module 4 multiplier is fixed at 100.
+- Run: PYTHONPATH=src pytest -q
+- Run: PYTHONPATH=src python scripts/validate_module4_release.py
+- Run: python -m compileall -q src scripts tests
+- Run: for f in assets/js/*.js; do node --check "$f"; done
+- For private Parquet exports in Colab, install requirements-module4.txt and run scripts/export_module4_parquet.py with an output directory outside the public repository.
+
+IMPORTANT RELEASE GATES
+This is v1.0.0-rc1, not a Research Ready certification. The supplied source archive does not include authoritative raw Parquet, so canonical source reconciliation is pending. Browser/GitHub Pages visual QA has not been run in this environment; validate the live page after deploy. No Parquet files or raw contract-level data are added to the public website.

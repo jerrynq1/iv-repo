@@ -1,0 +1,93 @@
+{
+  "validator": "validate_module4_release.py",
+  "check_count": 16,
+  "pass_count": 16,
+  "fail_count": 0,
+  "checks": [
+    {
+      "name": "fixed_multiplier",
+      "status": "PASS",
+      "detail": "Multiplier must equal 100."
+    },
+    {
+      "name": "snapshot_count",
+      "status": "PASS",
+      "detail": "Expected 197 exact EOD snapshots."
+    },
+    {
+      "name": "scenario_grid",
+      "status": "PASS",
+      "detail": "5 price \u00d7 5 IV-point \u00d7 3 calendar-day shocks."
+    },
+    {
+      "name": "scenario_manifest_days",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "scenario_shards_and_checksums",
+      "status": "PASS",
+      "detail": "14775 rows; bad dates: []"
+    },
+    {
+      "name": "base_scenario_core_reconciliation",
+      "status": "PASS",
+      "detail": "Zero-shock GEX and Call/Put DEX reconcile on 197/197 dates; mismatches: []"
+    },
+    {
+      "name": "historical_features",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "leakage_horizon_1",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "split_order_horizon_1",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "leakage_horizon_5",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "split_order_horizon_5",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "scenario_output_paths",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "public_no_parquet",
+      "status": "PASS",
+      "detail": "Raw/contract-level Parquet must not be public."
+    },
+    {
+      "name": "frontend_local_assets",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "name": "exposure_manifest_output_hashes",
+      "status": "PASS",
+      "detail": "802 outputs; mismatches: []"
+    },
+    {
+      "name": "scenario_summary_present",
+      "status": "PASS",
+      "detail": ""
+    }
+  ],
+  "release_status": "PASS_WITH_EXTERNAL_GATES",
+  "external_gates": [
+    "canonical raw-Parquet reconciliation",
+    "live browser/GitHub Pages visual QA"
+  ]
+}

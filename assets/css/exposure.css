@@ -42,3 +42,12 @@
 #gamma-regime-metrics{margin:16px 0 10px;}
 #zero-gamma-diagnostics{margin-top:8px;line-height:1.6;}
 @media(max-width:600px){.section-head select,#advanced-metric,#zero-gamma-scenario{width:100%;min-width:0}.section-head{flex-wrap:wrap}}
+
+/* P4.8 scenario controls: independent wrapping grid, never overlay chart sections. */
+.scenario-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0 18px;align-items:end;clear:both;}
+.scenario-controls>div{min-width:0;display:flex;flex-direction:column;gap:6px;}
+.scenario-controls label{font-size:11px;color:var(--muted,#8fa1ba);}
+.scenario-controls select{width:100%;min-width:0;}
+#scenario-section{display:flow-root;position:relative;isolation:isolate;clear:both;overflow:visible;}
+#scenario-chart{width:100%;min-height:330px;position:relative;clear:both;}
+#scenario-diagnostics{margin-top:12px;line-height:1.6;overflow-wrap:anywhere;}

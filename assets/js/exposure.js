@@ -2,7 +2,7 @@
   const $ = id => document.getElementById(id);
   const fmt = (v, d=0) => v == null || !Number.isFinite(Number(v)) ? '—' : Number(v).toLocaleString('en-US',{maximumFractionDigits:d});
   const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let manifest, current = {}, exportRows = {}, historical = null;
+  let manifest, current = {}, exportRows = {}, historical = null, research = null;
   const base='assets/data/exposure/';
   const COLORS={call:'#55a7e8',put:'#e2a65b',text:'#d7e2f0',muted:'#8fa1ba',grid:'#24344a'};
   const plotConfig={responsive:true,displaylogo:false,displayModeBar:'hover',scrollZoom:true,modeBarButtonsToRemove:['lasso2d','select2d'],toImageButtonOptions:{format:'png',filename:'qqq-module4-chart',height:900,width:1600,scale:2}};
@@ -74,6 +74,27 @@
     if(!historical)return;const days=historical.days||[];const dates=days.map(x=>x.snapshot_date);const spots=days.map(x=>x.spot_close);const scenario=$('zero-gamma-scenario').value;const roots=days.map(x=>x.zero_gamma_first_root_by_scenario?.[scenario]??null);
     plotLines('historical-chart',[{type:'scatter',mode:'lines',name:'QQQ Spot close',x:dates,y:spots,line:{color:'#55a7e8',width:2}},{type:'scatter',mode:'markers',name:'First Zero Gamma root',x:dates,y:roots,marker:{color:'#e2a65b',size:5},connectgaps:false}],'QQQ price (USD)');
   }
+  function renderHistoricalResearch(){
+    if(!research)return;const h1=research.horizons?.['1'],h5=research.horizons?.['5'];
+    const card=(h,label)=>h?.status==='OK'?metricCard(`${label} test n`,fmt(h.test?.n))+metricCard(`${label} test MAE`,fmt(h.test?.mae,4))+metricCard(`${label} test directional accuracy`,h.test?.directional_accuracy==null?'—':`${fmt(h.test.directional_accuracy*100,1)}%`):metricCard(`${label} status`,h?.status||'Unavailable');
+    $('research-metrics').innerHTML=card(h1,'1-snapshot')+card(h5,'5-snapshot')+metricCard('Snapshots',fmt(research.snapshot_count))+metricCard('Split','60 / 20 / 20');
+    const labels=['1-snapshot','5-snapshot'];const test=[h1?.test?.directional_accuracy??null,h5?.test?.directional_accuracy??null];const zero=[h1?.test_zero_return_baseline?.directional_accuracy??null,h5?.test_zero_return_baseline?.directional_accuracy??null];
+    const el=$('research-chart');el.style.height='320px';Plotly.react(el,[{type:'bar',name:'Chronological test model',x:labels,y:test,marker:{color:COLORS.call},hovertemplate:'%{x}<br>Directional accuracy %{y:.1%}<extra></extra>'},{type:'bar',name:'Zero-return baseline',x:labels,y:zero,marker:{color:COLORS.muted},hovertemplate:'%{x}<br>Baseline %{y:.1%}<extra></extra>'}],{...plotLayout('Directional accuracy'),height:320,barmode:'group',yaxis:{...plotLayout('Directional accuracy').yaxis,tickformat:'.0%',range:[0,1]}},plotConfig).then(()=>{if(el.isConnected)Plotly.Plots.resize(el)});
+    const regimes=research.event_study_signed_gex_regime||{};$('research-regimes').textContent=`Hypothetical signed-GEX regime counts: positive ${regimes.positive_signed_gex?.snapshot_count??0}; negative ${regimes.negative_signed_gex?.snapshot_count??0}. These are conditional descriptive summaries, not actual dealer positioning. ${ (research.limitations||[]).join(' ')}`;
+  }
+  function renderScenario(){
+    const pack=current.scenarios;if(!pack){emptyPlot('scenario-chart','Scenario data is unavailable for this snapshot.');exportRows.scenario=[];const btn=document.querySelector('[data-export="scenario"]');if(btn)btn.disabled=true;return}
+    const px=Number($('scenario-price').value),iv=Number($('scenario-iv').value),days=Number($('scenario-time').value),sign=$('scenario-sign').value,metric=$('scenario-metric').value;
+    const rows=pack.scenarios||[],find=(p,v,t)=>rows.find(x=>Number(x.price_shock_pct)===p&&Number(x.iv_shock_points)===v&&Number(x.time_shock_calendar_days)===t);
+    const base=find(0,0,0),scenario=find(px,iv,days);if(!base||!scenario||base.status!=='OK'||scenario.status!=='OK'){emptyPlot('scenario-chart','Selected scenario has no valid model results.');exportRows.scenario=[];$('scenario-metrics').innerHTML=metricCard('Scenario status',scenario?.status||'Missing')+metricCard('Valid contracts',fmt(scenario?.contract_count));$('scenario-diagnostics').textContent='Invalid IV, expired contracts or BSM calculation failures are excluded and counted; no values are replaced with zero.';const btn=document.querySelector('[data-export="scenario"]');if(btn)btn.disabled=true;return}
+    const signs={ALL_LONG_OPTIONS:[1,1],ALL_SHORT_OPTIONS:[-1,-1],CALLS_SHORT_PUTS_LONG:[-1,1],CALLS_LONG_PUTS_SHORT:[1,-1]}[sign];
+    const value=(r)=>metric==='scenario_signed_gex_1pct_usd'?r.metrics.call_gex_1pct_usd*signs[0]+r.metrics.put_gex_1pct_usd*signs[1]:metric==='scenario_signed_dex_spot_notional_usd'?r.metrics.call_dex_spot_notional_usd*signs[0]+r.metrics.put_dex_spot_notional_usd*signs[1]:r.metrics[metric];
+    const a=value(base),b=value(scenario),label=metric.replaceAll('_',' '),unit=metric.includes('gex')?'USD / 1% move':metric.includes('dex')?'USD spot-notional':'OI-weighted model sensitivity';
+    $('scenario-metrics').innerHTML=metricCard('Base value',fmt(a,2))+metricCard('Scenario value',fmt(b,2))+metricCard('Change',fmt(b-a,2))+metricCard('Valid contracts',fmt(scenario.contract_count))+metricCard('Excluded contracts',fmt(Object.values(scenario.skipped_counts||{}).reduce((x,y)=>x+Number(y||0),0)));
+    $('scenario-diagnostics').textContent=`Base ${base.valuation_date} → scenario ${scenario.valuation_date}; Spot ${fmt(scenario.spot_base,2)} → ${fmt(scenario.spot_scenario,2)}; IV shock ${iv} volatility points; time advance ${days} calendar days; sign assumption ${sign}. Excluded: ${JSON.stringify(scenario.skipped_counts||{})}. OI and listed contracts held fixed.`;
+    exportRows.scenario=[{snapshot_date:scenario.snapshot_date,valuation_date:scenario.valuation_date,price_shock_pct:px,iv_shock_points:iv,time_shock_calendar_days:days,positioning_scenario:sign,metric:label,base_value:a,scenario_value:b,change:b-a,valid_contracts:scenario.contract_count,...scenario.skipped_counts}];const exportBtn=document.querySelector('[data-export="scenario"]');if(exportBtn)exportBtn.disabled=false;
+    const el=$('scenario-chart');el.style.height='330px';const traces=[{type:'bar',name:'Base snapshot',x:['Base', 'Scenario'],y:[a,b],marker:{color:[COLORS.muted,COLORS.call]},hovertemplate:`%{x}<br>${label}: %{y:,.5g}<extra></extra>`}];const layout=plotLayout(unit);layout.height=330;layout.showlegend=false;layout.xaxis={...layout.xaxis,title:{text:'Scenario comparison'}};layout.yaxis={...layout.yaxis,title:{text:unit}};Plotly.react(el,traces,layout,plotConfig).then(()=>{if(el.isConnected)Plotly.Plots.resize(el)});
+  }
   function renderHeatmap(rows,metric,side){
     let field=metric;
     if(side==='C')field=({unsigned_total_gex_1pct_usd:'call_gex_1pct_usd',total_oi:'call_oi',total_volume:'call_volume'})[metric]||metric;
@@ -96,7 +117,7 @@
   function render(){
     const g=current.gex,o=current.oi_volume,gr=current.greeks;if(!g||!o||!gr)return;
     // Clear all exports first: an empty filter must never leave a previous selection exportable.
-    exportRows={gex:[],oi:[],volume:[],greeks:[],heatmap:[],dex:[],advanced:[],zero_gamma:[]};
+    exportRows={gex:[],oi:[],volume:[],greeks:[],heatmap:[],dex:[],advanced:[],zero_gamma:[],scenario:[]};
     document.querySelectorAll('[data-export]').forEach(btn=>{btn.disabled=true;btn.setAttribute('aria-disabled','true')});
     const exp=$('expiry-filter').value,side=$('side-filter').value;
     const allCells=g.by_strike_expiration||[];
@@ -132,7 +153,7 @@
       else (current.advanced?.by_strike_expiration||[]).filter(r=>expirationPass(r.expiration)).forEach(r=>add(r,heatMetric,r[heatMetric]));
       heatRows.forEach(c=>{const key=`${Number(c.strike)}|${c.expiration}`;c[heatMetric]=agg.has(key)?agg.get(key):null});
     }
-    renderHeatmap(heatRows,heatMetric,side);renderDex();renderAdvanced();renderZeroGamma();renderHistorical();
+    renderHeatmap(heatRows,heatMetric,side);renderDex();renderAdvanced();renderZeroGamma();renderHistorical();renderScenario();renderHistoricalResearch();
     Object.entries(exportRows).forEach(([name,rows])=>{const btn=document.querySelector(`[data-export="${name}"]`);if(btn){const enabled=Array.isArray(rows)&&rows.length>0;btn.disabled=!enabled;btn.setAttribute('aria-disabled',String(!enabled))}});
     const s=o.summary,gs=g.summary;
     const scenario=$('zero-gamma-scenario').value, sg=g.signed_scenarios?.[scenario]?.net_gex_1pct_usd, sd=current.dex?.signed_scenarios?.[scenario]?.net_dex_spot_notional_usd; $('summary-metrics').innerHTML=metricCard('QQQ close',fmt(g.spot_close,2))+metricCard('Total Call OI',fmt(s.call_oi))+metricCard('Total Put OI',fmt(s.put_oi))+metricCard('Unsigned GEX · 1% move',`$${fmt(gs.unsigned_total_gex_1pct_usd/1e6,2)}M`)+metricCard('Total Volume',fmt(s.call_volume+s.put_volume))+metricCard('DEX spot notional · Call',`$${fmt(current.dex?.summary?.call_dex_spot_notional_usd/1e6,2)}M`)+metricCard('DEX spot notional · Put',`$${fmt(current.dex?.summary?.put_dex_spot_notional_usd/1e6,2)}M`)+metricCard('Hypothetical signed GEX',`$${fmt(sg/1e6,2)}M`)+metricCard('Hypothetical signed DEX',`$${fmt(sd/1e6,2)}M`);
@@ -140,22 +161,22 @@
   }
   async function loadDate(date){
     $('load-status').textContent=`Loading ${date}…`;
-    const [gex,oi,greeks,dex,advanced,zeroGamma]=await Promise.all([get(`gex/days/${date}.json`),get(`oi_volume/days/${date}.json`),get(`greeks/days/${date}.json`),get(`dex/days/${date}.json`),get(`advanced/days/${date}.json`),get(`zero_gamma/days/${date}.json`)]);
-    current={gex,oi_volume:oi,greeks,dex,advanced,zero_gamma:zeroGamma};const exps=[...new Set((gex.by_expiration||[]).map(x=>x.expiration))].sort();const old=$('expiry-filter').value;
+    const [gex,oi,greeks,dex,advanced,zeroGamma,scenarios]=await Promise.all([get(`gex/days/${date}.json`),get(`oi_volume/days/${date}.json`),get(`greeks/days/${date}.json`),get(`dex/days/${date}.json`),get(`advanced/days/${date}.json`),get(`zero_gamma/days/${date}.json`),get(`scenarios/days/${date}.json`)]);
+    current={gex,oi_volume:oi,greeks,dex,advanced,zero_gamma:zeroGamma,scenarios};const exps=[...new Set((gex.by_expiration||[]).map(x=>x.expiration))].sort();const old=$('expiry-filter').value;
     $('expiry-filter').innerHTML='<option value="ALL">All expirations</option>'+exps.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');if(exps.includes(old))$('expiry-filter').value=old;
     render();$('load-status').textContent=`Loaded ${date} · ${fmt(gex.summary.contract_count)} contracts · ${fmt(greeks.summary.calculated_count)} Greeks calculated`;
   }
   async function init(){
     try{
       if(!window.Plotly)throw Error('Plotly.js failed to load. Check CDN access or network policy.');
-      manifest=await get('manifest.json');historical=await get('historical_comparison.json');const dates=(manifest.outputs||[]).filter(x=>x.path.startsWith('gex/days/')).map(x=>x.path.split('/').pop().replace('.json','')).sort();
+      manifest=await get('manifest.json');historical=await get('historical_comparison.json');research=await get('historical_research.json');const dates=(manifest.outputs||[]).filter(x=>x.path.startsWith('gex/days/')).map(x=>x.path.split('/').pop().replace('.json','')).sort();
       if(!dates.length)throw Error('No GEX daily JSON files found in the manifest.');
       $('snapshot-date').innerHTML=dates.map(d=>`<option value="${d}">${d}</option>`).join('');$('snapshot-date').value=dates.at(-1);await loadDate($('snapshot-date').value);
       $('snapshot-date').addEventListener('change',e=>loadDate(e.target.value).catch(err=>$('load-status').textContent=err.message));
-      ['expiry-filter','side-filter','dte-filter','heat-metric','greek-metric'].forEach(id=>$(id).addEventListener('change',render));$('advanced-metric').addEventListener('change',renderAdvanced);$('zero-gamma-scenario').addEventListener('change',render);
+      ['expiry-filter','side-filter','dte-filter','heat-metric','greek-metric'].forEach(id=>$(id).addEventListener('change',render));$('advanced-metric').addEventListener('change',renderAdvanced);$('zero-gamma-scenario').addEventListener('change',render);['scenario-price','scenario-iv','scenario-time','scenario-sign','scenario-metric'].forEach(id=>$(id).addEventListener('change',renderScenario));
       document.querySelectorAll('[data-export]').forEach(btn=>btn.addEventListener('click',()=>downloadCSV(btn.dataset.export,exportRows[btn.dataset.export])));
-      if(window.ResizeObserver){const ro=new ResizeObserver(entries=>entries.forEach(entry=>{const el=entry.target;if(el.data&&window.Plotly)Plotly.Plots.resize(el)}));['gex-chart','oi-chart','volume-chart','greeks-chart','dex-chart','advanced-chart','zero-gamma-chart','historical-chart'].forEach(id=>ro.observe($(id)));}
-      window.addEventListener('resize',()=>{['gex-chart','oi-chart','volume-chart','greeks-chart','dex-chart','advanced-chart','zero-gamma-chart','historical-chart'].forEach(id=>{const el=$(id);if(el.data&&window.Plotly)Plotly.Plots.resize(el)})});
+      if(window.ResizeObserver){const ro=new ResizeObserver(entries=>entries.forEach(entry=>{const el=entry.target;if(el.data&&window.Plotly)Plotly.Plots.resize(el)}));['gex-chart','oi-chart','volume-chart','greeks-chart','dex-chart','advanced-chart','zero-gamma-chart','historical-chart','scenario-chart','research-chart'].forEach(id=>ro.observe($(id)));}
+      window.addEventListener('resize',()=>{['gex-chart','oi-chart','volume-chart','greeks-chart','dex-chart','advanced-chart','zero-gamma-chart','historical-chart','scenario-chart','research-chart'].forEach(id=>{const el=$(id);if(el.data&&window.Plotly)Plotly.Plots.resize(el)})});
     }catch(e){$('load-status').textContent=`Unable to load Module 4 data: ${e.message}`;}
   }
   init();
